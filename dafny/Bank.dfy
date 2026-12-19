@@ -253,6 +253,16 @@ module Bank {
     forall i, j :: 0 <= i < j < |accounts| ==> accounts[i].id != accounts[j].id
   }
 
+  predicate ValidEntry(e: Entry)
+  {
+    e.accountId >= 0 && e.otherId >= 0 && e.amount >= 0 && e.day >= 0
+  }
+
+  predicate ValidJournal(entries: seq<Entry>)
+  {
+    forall i :: 0 <= i < |entries| ==> ValidEntry(entries[i])
+  }
+
   predicate Valid(m: Model)
   {
     && m.day >= 0
@@ -262,6 +272,24 @@ module Bank {
     && (forall i :: 0 <= i < |m.accounts| ==>
           m.accounts[i].id < m.nextAccountId &&
           ValidAccount(m.accounts[i], m.nextHoldId))
+    && ValidJournal(m.journal)
+  }
+
+  lemma TotalBalanceNonNeg(accounts: seq<Account>)
+    requires forall i :: 0 <= i < |accounts| ==> accounts[i].balance >= 0
+    ensures TotalBalance(accounts) >= 0
+    decreases |accounts|
+  {
+    if |accounts| != 0 {
+      TotalBalanceNonNeg(accounts[1..]);
+    }
+  }
+
+  lemma JournalAppend(entries: seq<Entry>, entry: Entry)
+    requires ValidJournal(entries)
+    requires ValidEntry(entry)
+    ensures ValidJournal(entries + [entry])
+  {
   }
 
   function EmptyModel(): Model
@@ -416,6 +444,7 @@ module Bank {
       var account := Account(model.nextAccountId, name, Open, 0, [], dailyLimit, 0);
       TotalBalanceAppend(model.accounts, account);
       UniqueAfterAppend(model.accounts, account);
+      JournalAppend(model.journal, Entry(Opened, account.id, 0, dailyLimit, model.day));
       model := model.(
         accounts := model.accounts + [account],
         journal := model.journal + [Entry(Opened, account.id, 0, dailyLimit, model.day)],
@@ -453,6 +482,7 @@ module Bank {
       Remember();
       var updated := account.(status := Status.Closed);
       ReplaceKeepsIds(model.accounts, index, updated);
+      JournalAppend(model.journal, Entry(EntryKind.Closed, id, 0, 0, model.day));
       model := model.(
         accounts := ReplaceAccount(model.accounts, index, updated),
         journal := model.journal + [Entry(EntryKind.Closed, id, 0, 0, model.day)]
@@ -487,6 +517,7 @@ module Bank {
       ReplaceKeepsIds(model.accounts, index, updated);
       TotalAfterReplace(model.accounts, index, updated);
       HoldSumNonNeg(updated.holds);
+      JournalAppend(model.journal, Entry(Deposited, id, 0, amount, model.day));
       model := model.(
         accounts := ReplaceAccount(model.accounts, index, updated),
         journal := model.journal + [Entry(Deposited, id, 0, amount, model.day)]
@@ -532,6 +563,7 @@ module Bank {
       );
       ReplaceKeepsIds(model.accounts, index, updated);
       TotalAfterReplace(model.accounts, index, updated);
+      JournalAppend(model.journal, Entry(Withdrew, id, 0, amount, model.day));
       model := model.(
         accounts := ReplaceAccount(model.accounts, index, updated),
         journal := model.journal + [Entry(Withdrew, id, 0, amount, model.day)]
@@ -591,6 +623,7 @@ module Bank {
       ReplaceKeepsIds(mid, toIndex, dest2);
       TotalAfterReplace(mid, toIndex, dest2);
       HoldSumNonNeg(dest2.holds);
+      JournalAppend(model.journal, Entry(Transferred, fromId, toId, amount, model.day));
       model := model.(
         accounts := ReplaceAccount(mid, toIndex, dest2),
         journal := model.journal + [Entry(Transferred, fromId, toId, amount, model.day)]
@@ -635,6 +668,7 @@ module Bank {
       ReplaceKeepsIds(model.accounts, index, updated);
       TotalAfterReplace(model.accounts, index, updated);
       holdId := hold.id;
+      JournalAppend(model.journal, Entry(Held, id, hold.id, amount, model.day));
       model := model.(
         accounts := ReplaceAccount(model.accounts, index, updated),
         journal := model.journal + [Entry(Held, id, hold.id, amount, model.day)],
@@ -687,6 +721,7 @@ module Bank {
       assert HoldSum(updated.holds) <= updated.balance;
       ReplaceKeepsIds(model.accounts, index, updated);
       TotalAfterReplace(model.accounts, index, updated);
+      JournalAppend(model.journal, Entry(Captured, id, holdId, amount, model.day));
       model := model.(
         accounts := ReplaceAccount(model.accounts, index, updated),
         journal := model.journal + [Entry(Captured, id, holdId, amount, model.day)]
@@ -728,6 +763,7 @@ module Bank {
       assert HoldSum(updated.holds) <= updated.balance;
       ReplaceKeepsIds(model.accounts, index, updated);
       TotalAfterReplace(model.accounts, index, updated);
+      JournalAppend(model.journal, Entry(Released, id, holdId, amount, model.day));
       model := model.(
         accounts := ReplaceAccount(model.accounts, index, updated),
         journal := model.journal + [Entry(Released, id, holdId, amount, model.day)]
@@ -746,6 +782,7 @@ module Bank {
       Remember();
       var reset := ResetWithdrawn(model.accounts);
       ResetWithdrawnPreserves(model.accounts);
+      JournalAppend(model.journal, Entry(DayRolled, 0, 0, 0, model.day + 1));
       model := model.(
         accounts := reset,
         journal := model.journal + [Entry(DayRolled, 0, 0, 0, model.day + 1)],

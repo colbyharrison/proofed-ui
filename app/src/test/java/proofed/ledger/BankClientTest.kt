@@ -7,89 +7,132 @@ import org.junit.Test
 
 class BankClientTest {
     @Test
+    fun homeScreenDescribesTitleLinesAndButtons() {
+        val screen = BankClient().screen()
+        assertEquals("Proofed Bank", screen.title)
+        assertTrue(screen.lines.any { it.startsWith("Day 0") })
+        assertTrue(screen.lines.contains("No accounts yet."))
+        assertEquals(
+            listOf("New account", "Journal", "Undo", "Next day"),
+            screen.buttons.map { it.caption },
+        )
+        assertFalse(screen.buttons.first { it.tapId == UNDO }.enabled)
+        assertTrue(screen.fields.isEmpty())
+    }
+
+    @Test
     fun openDepositAndWithdrawFollowVerifiedRules() {
         val client = BankClient()
         open(client, "Cash", "100")
-        client.send(BankEvent.AmountChanged("40"))
-        var view = client.send(BankEvent.Deposit)
-        assertEquals("40", view.selected.balance)
-        assertEquals("40", view.total)
+        client.edit(AMOUNT, "40")
+        var screen = client.tap(DEPOSIT)
+        assertTrue(screen.lines.contains("Balance 40"))
+        assertTrue(screen.lines.any { it.contains("Total 40") })
 
-        client.send(BankEvent.AmountChanged("15"))
-        view = client.send(BankEvent.Withdraw)
-        assertEquals("25", view.selected.balance)
-        assertEquals("25", view.total)
+        client.edit(AMOUNT, "15")
+        screen = client.tap(WITHDRAW)
+        assertTrue(screen.lines.contains("Balance 25"))
+        assertTrue(screen.lines.any { it.contains("Total 25") })
     }
 
     @Test
     fun withdrawFailsAndLeavesStateUnchangedWhenFundsAreShort() {
         val client = BankClient()
         open(client, "Cash", "100")
-        client.send(BankEvent.AmountChanged("10"))
-        client.send(BankEvent.Deposit)
-        client.send(BankEvent.AmountChanged("11"))
-        val view = client.send(BankEvent.Withdraw)
-        assertEquals("10", view.selected.balance)
-        assertEquals("Not enough available funds.", view.message)
+        client.edit(AMOUNT, "10")
+        client.tap(DEPOSIT)
+        client.edit(AMOUNT, "11")
+        val screen = client.tap(WITHDRAW)
+        assertTrue(screen.lines.contains("Balance 10"))
+        assertTrue(screen.lines.contains("Not enough available funds."))
     }
 
     @Test
     fun transferConservesTotalAndUndoRestoresPreviousState() {
         val client = BankClient()
         open(client, "Cash", "100")
-        client.send(BankEvent.AmountChanged("30"))
-        client.send(BankEvent.Deposit)
-        client.send(BankEvent.ShowHome)
+        client.edit(AMOUNT, "30")
+        client.tap(DEPOSIT)
+        client.tap(BACK)
         open(client, "Savings", "100")
-        client.send(BankEvent.SelectAccount(1))
-        client.send(BankEvent.AmountChanged("12"))
-        client.send(BankEvent.TargetChanged("2"))
-        var view = client.send(BankEvent.Transfer)
-        assertEquals("18", view.selected.balance)
-        assertEquals("30", view.total)
+        client.tap(BACK)
+        var screen = client.tap(SELECT_BASE + 1)
+        client.edit(AMOUNT, "12")
+        client.edit(TARGET, "2")
+        screen = client.tap(TRANSFER)
+        assertTrue(screen.lines.contains("Balance 18"))
+        assertTrue(screen.lines.any { it.contains("Total 30") })
 
-        view = client.send(BankEvent.Undo)
-        assertEquals("30", view.selected.balance)
-        assertEquals("30", view.total)
+        screen = client.tap(UNDO)
+        assertTrue(screen.lines.contains("Balance 30"))
+        assertTrue(screen.lines.any { it.contains("Total 30") })
     }
 
     @Test
     fun holdReducesAvailableFundsUntilReleased() {
         val client = BankClient()
         open(client, "Cash", "100")
-        client.send(BankEvent.AmountChanged("20"))
-        client.send(BankEvent.Deposit)
-        client.send(BankEvent.AmountChanged("7"))
-        var view = client.send(BankEvent.PlaceHold)
-        assertEquals("20", view.selected.balance)
-        assertEquals("13", view.selected.available)
-        assertEquals(1, view.holds.size)
+        client.edit(AMOUNT, "20")
+        client.tap(DEPOSIT)
+        client.edit(AMOUNT, "7")
+        var screen = client.tap(PLACE_HOLD)
+        assertTrue(screen.lines.contains("Balance 20"))
+        assertTrue(screen.lines.contains("Available 13"))
+        assertTrue(screen.lines.any { it.startsWith("Hold #") })
 
-        client.send(BankEvent.HoldChanged(view.holds.first().id.toString()))
-        view = client.send(BankEvent.ReleaseHold)
-        assertEquals("20", view.selected.available)
-        assertTrue(view.holds.isEmpty())
+        val holdLine = screen.lines.first { it.startsWith("Hold #") }
+        val holdId = holdLine.removePrefix("Hold #").substringBefore(":")
+        client.edit(HOLD, holdId)
+        screen = client.tap(RELEASE)
+        assertTrue(screen.lines.contains("Available 20"))
+        assertTrue(screen.lines.none { it.startsWith("Hold #") })
     }
 
     @Test
     fun amountsMustBePositiveWholeNumbers() {
         val client = BankClient()
         open(client, "Cash", "50")
-        client.send(BankEvent.AmountChanged("0"))
-        var view = client.send(BankEvent.Deposit)
-        assertEquals("0", view.selected.balance)
-        assertEquals("Amounts and limits must be positive whole numbers.", view.message)
+        client.edit(AMOUNT, "0")
+        var screen = client.tap(DEPOSIT)
+        assertTrue(screen.lines.contains("Balance 0"))
+        assertTrue(screen.lines.contains("Amounts and limits must be positive whole numbers."))
 
-        client.send(BankEvent.AmountChanged("abc"))
-        view = client.send(BankEvent.Deposit)
-        assertEquals("0", view.selected.balance)
-        assertEquals("Amounts and limits must be positive whole numbers.", view.message)
+        client.edit(AMOUNT, "abc")
+        screen = client.tap(DEPOSIT)
+        assertTrue(screen.lines.contains("Balance 0"))
+        assertTrue(screen.lines.contains("Amounts and limits must be positive whole numbers."))
+    }
+
+    @Test
+    fun disabledUndoTapLeavesTheScreenUnchanged() {
+        val client = BankClient()
+        val before = client.screen()
+        val after = client.tap(UNDO)
+        assertEquals(before, after)
     }
 
     private fun open(client: BankClient, name: String, limit: String) {
-        client.send(BankEvent.ShowNewAccount)
-        client.send(BankEvent.NameChanged(name))
-        client.send(BankEvent.LimitChanged(limit))
-        client.send(BankEvent.SubmitOpenAccount)
+        client.tap(NEW_ACCOUNT)
+        client.edit(NAME, name)
+        client.edit(LIMIT, limit)
+        client.tap(SUBMIT_OPEN)
+    }
+
+    companion object {
+        const val NEW_ACCOUNT = 1L
+        const val UNDO = 3L
+        const val SUBMIT_OPEN = 5L
+        const val BACK = 6L
+        const val DEPOSIT = 7L
+        const val WITHDRAW = 8L
+        const val PLACE_HOLD = 9L
+        const val TRANSFER = 10L
+        const val RELEASE = 12L
+        const val NAME = 1L
+        const val LIMIT = 2L
+        const val AMOUNT = 3L
+        const val TARGET = 4L
+        const val HOLD = 5L
+        const val SELECT_BASE = 1000L
     }
 }

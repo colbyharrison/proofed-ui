@@ -114,12 +114,22 @@ public class __default {
       }));
     }));}).apply(accounts);
   }
+  public static boolean ValidEntry(Entry e) {
+    return (((((e).dtor_accountId()).signum() != -1) && (((e).dtor_otherId()).signum() != -1)) && (((e).dtor_amount()).signum() != -1)) && (((e).dtor_day()).signum() != -1);
+  }
+  public static boolean ValidJournal(dafny.DafnySequence<? extends Entry> entries) {
+    return ((java.util.function.Function<dafny.DafnySequence<? extends Entry>, Boolean>)(_0_entries) -> {return dafny.Helpers.Quantifier(dafny.Helpers.IntegerRange(java.math.BigInteger.ZERO, java.math.BigInteger.valueOf((_0_entries).length())), true, ((_forall_var_0_boxed0) -> {
+      java.math.BigInteger _forall_var_0 = ((java.math.BigInteger)(java.lang.Object)(_forall_var_0_boxed0));
+      java.math.BigInteger _1_i = (java.math.BigInteger)_forall_var_0;
+      return !(((_1_i).signum() != -1) && ((_1_i).compareTo(java.math.BigInteger.valueOf((_0_entries).length())) < 0)) || (__default.ValidEntry(((Entry)(java.lang.Object)((_0_entries).select(dafny.Helpers.toInt((_1_i)))))));
+    }));}).apply(entries);
+  }
   public static boolean Valid(Model m) {
-    return ((((((m).dtor_day()).signum() != -1) && (((m).dtor_nextAccountId()).signum() == 1)) && (((m).dtor_nextHoldId()).signum() == 1)) && (__default.UniqueAccountIds((m).dtor_accounts()))) && (((java.util.function.Function<Model, Boolean>)(_0_m) -> {return dafny.Helpers.Quantifier(dafny.Helpers.IntegerRange(java.math.BigInteger.ZERO, java.math.BigInteger.valueOf(((_0_m).dtor_accounts()).length())), true, ((_forall_var_0_boxed0) -> {
+    return (((((((m).dtor_day()).signum() != -1) && (((m).dtor_nextAccountId()).signum() == 1)) && (((m).dtor_nextHoldId()).signum() == 1)) && (__default.UniqueAccountIds((m).dtor_accounts()))) && (((java.util.function.Function<Model, Boolean>)(_0_m) -> {return dafny.Helpers.Quantifier(dafny.Helpers.IntegerRange(java.math.BigInteger.ZERO, java.math.BigInteger.valueOf(((_0_m).dtor_accounts()).length())), true, ((_forall_var_0_boxed0) -> {
       java.math.BigInteger _forall_var_0 = ((java.math.BigInteger)(java.lang.Object)(_forall_var_0_boxed0));
       java.math.BigInteger _1_i = (java.math.BigInteger)_forall_var_0;
       return !(((_1_i).signum() != -1) && ((_1_i).compareTo(java.math.BigInteger.valueOf(((_0_m).dtor_accounts()).length())) < 0)) || ((((((Account)(java.lang.Object)(((_0_m).dtor_accounts()).select(dafny.Helpers.toInt((_1_i)))))).dtor_id()).compareTo((_0_m).dtor_nextAccountId()) < 0) && (__default.ValidAccount(((Account)(java.lang.Object)(((_0_m).dtor_accounts()).select(dafny.Helpers.toInt((_1_i))))), (_0_m).dtor_nextHoldId())));
-    }));}).apply(m));
+    }));}).apply(m))) && (__default.ValidJournal((m).dtor_journal()));
   }
   public static Model EmptyModel() {
     return Model.create(dafny.DafnySequence.<Account> empty(Account._typeDescriptor()), dafny.DafnySequence.<Entry> empty(Entry._typeDescriptor()), java.math.BigInteger.ONE, java.math.BigInteger.ONE, java.math.BigInteger.ZERO);

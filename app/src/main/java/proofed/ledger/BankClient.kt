@@ -2,166 +2,77 @@ package proofed.ledger
 
 import dafny.CodePoint
 import dafny.DafnySequence
-import proofed.ledger.dafny.AccountCard
 import proofed.ledger.dafny.App
-import proofed.ledger.dafny.Event
-import proofed.ledger.dafny.HoldCard
-import proofed.ledger.dafny.JournalCard
-import proofed.ledger.dafny.View
+import proofed.ledger.dafny.ScreenButton
+import proofed.ledger.dafny.ScreenDesc
+import proofed.ledger.dafny.ScreenField
 import java.math.BigInteger
 
 /**
  * Boundary around the verified Dafny app.
  *
- * This class converts strings and view records. Parsing, screen rules, and
- * bank laws live in Dafny.
+ * This class converts the screen description and forwards tap ids and field
+ * text. It does not format money, choose a page, or decide whether a button
+ * is allowed.
  */
 class BankClient {
     private val app: App = App().also { it.__ctor() }
 
-    fun view(): BankView = toView(app.GetView())
+    fun screen(): ScreenUi = toScreen(app.GetScreen())
 
-    fun send(event: BankEvent): BankView {
-        app.Handle(toDafny(event))
-        return view()
+    fun tap(tapId: Long): ScreenUi {
+        app.Tap(BigInteger.valueOf(tapId))
+        return screen()
     }
 
-    private fun toDafny(event: BankEvent): Event = when (event) {
-        is BankEvent.AmountChanged -> Event.create_AmountChanged(text(event.value))
-        is BankEvent.NameChanged -> Event.create_NameChanged(text(event.value))
-        is BankEvent.LimitChanged -> Event.create_LimitChanged(text(event.value))
-        is BankEvent.TargetChanged -> Event.create_TargetChanged(text(event.value))
-        is BankEvent.HoldChanged -> Event.create_HoldChanged(text(event.value))
-        BankEvent.ShowHome -> Event.create_ShowHome()
-        BankEvent.ShowNewAccount -> Event.create_ShowNewAccount()
-        BankEvent.ShowJournal -> Event.create_ShowJournal()
-        is BankEvent.SelectAccount -> Event.create_SelectAccount(BigInteger.valueOf(event.id))
-        BankEvent.SubmitOpenAccount -> Event.create_SubmitOpenAccount()
-        BankEvent.Deposit -> Event.create_Deposit()
-        BankEvent.Withdraw -> Event.create_Withdraw()
-        BankEvent.Transfer -> Event.create_Transfer()
-        BankEvent.PlaceHold -> Event.create_PlaceHold()
-        BankEvent.CaptureHold -> Event.create_CaptureHold()
-        BankEvent.ReleaseHold -> Event.create_ReleaseHold()
-        BankEvent.CloseAccount -> Event.create_CloseAccount()
-        BankEvent.Undo -> Event.create_Undo()
-        BankEvent.NextDay -> Event.create_NextDay()
+    fun edit(fieldId: Long, text: String): ScreenUi {
+        app.Edit(BigInteger.valueOf(fieldId), DafnySequence.asUnicodeString(text))
+        return screen()
     }
 
-    private fun toView(view: View): BankView = BankView(
-        screen = when {
-            view._screen.is_Home() -> BankScreen.Home
-            view._screen.is_NewAccount() -> BankScreen.NewAccount
-            view._screen.is_Detail() -> BankScreen.Detail
-            else -> BankScreen.Journal
-        },
-        day = view._day.toString(),
-        total = view._total.toString(),
-        accounts = cards(view._accounts).map(::toAccount),
-        selected = toAccount(view._selectedAccount),
-        hasSelection = view._hasSelection,
-        holds = cards(view._holds).map(::toHold),
-        journal = cards(view._journal).map(::toJournal),
-        amountText = string(view._amountText),
-        nameText = string(view._nameText),
-        limitText = string(view._limitText),
-        targetText = string(view._targetText),
-        holdText = string(view._holdText),
-        message = string(view._message),
-        canUndo = view._canUndo,
+    private fun toScreen(desc: ScreenDesc): ScreenUi = ScreenUi(
+        title = string(desc._title),
+        lines = strings(desc._lines),
+        fields = items(desc._fields).map(::toField),
+        buttons = items(desc._buttons).map(::toButton),
     )
 
-    private fun toAccount(card: AccountCard) = AccountUi(
-        id = card._id.toLong(),
-        name = string(card._name),
-        open = card._statusOpen,
-        balance = card._balance.toString(),
-        available = card._available.toString(),
-        held = card._held.toString(),
-        dailyLimit = card._dailyLimit.toString(),
-        withdrawnToday = card._withdrawnToday.toString(),
+    private fun toField(field: ScreenField) = FieldUi(
+        fieldId = field._fieldId.toLong(),
+        caption = string(field._caption),
+        value = string(field._value),
     )
 
-    private fun toHold(card: HoldCard) = HoldUi(
-        id = card._id.toLong(),
-        amount = card._amount.toString(),
+    private fun toButton(button: ScreenButton) = ButtonUi(
+        caption = string(button._caption),
+        enabled = button._enabled,
+        tapId = button._tapId.toLong(),
     )
-
-    private fun toJournal(card: JournalCard) = JournalUi(
-        kind = string(card._kind),
-        accountId = card._accountId.toString(),
-        otherId = card._otherId.toString(),
-        amount = card._amount.toString(),
-        day = card._day.toString(),
-    )
-
-    private fun text(value: String): DafnySequence<CodePoint> = DafnySequence.asUnicodeString(value)
 
     private fun string(value: DafnySequence<out CodePoint>): String = value.verbatimString()
 
-    private fun <T> cards(sequence: DafnySequence<out T>): List<T> =
+    private fun strings(sequence: DafnySequence<out DafnySequence<out CodePoint>>): List<String> =
+        items(sequence).map(::string)
+
+    private fun <T> items(sequence: DafnySequence<out T>): List<T> =
         (0 until sequence.length()).map { sequence.select(it) }
 }
 
-enum class BankScreen { Home, NewAccount, Detail, Journal }
-
-data class BankView(
-    val screen: BankScreen,
-    val day: String,
-    val total: String,
-    val accounts: List<AccountUi>,
-    val selected: AccountUi,
-    val hasSelection: Boolean,
-    val holds: List<HoldUi>,
-    val journal: List<JournalUi>,
-    val amountText: String,
-    val nameText: String,
-    val limitText: String,
-    val targetText: String,
-    val holdText: String,
-    val message: String,
-    val canUndo: Boolean,
+data class ScreenUi(
+    val title: String,
+    val lines: List<String>,
+    val fields: List<FieldUi>,
+    val buttons: List<ButtonUi>,
 )
 
-data class AccountUi(
-    val id: Long,
-    val name: String,
-    val open: Boolean,
-    val balance: String,
-    val available: String,
-    val held: String,
-    val dailyLimit: String,
-    val withdrawnToday: String,
+data class FieldUi(
+    val fieldId: Long,
+    val caption: String,
+    val value: String,
 )
 
-data class HoldUi(val id: Long, val amount: String)
-
-data class JournalUi(
-    val kind: String,
-    val accountId: String,
-    val otherId: String,
-    val amount: String,
-    val day: String,
+data class ButtonUi(
+    val caption: String,
+    val enabled: Boolean,
+    val tapId: Long,
 )
-
-sealed class BankEvent {
-    data class AmountChanged(val value: String) : BankEvent()
-    data class NameChanged(val value: String) : BankEvent()
-    data class LimitChanged(val value: String) : BankEvent()
-    data class TargetChanged(val value: String) : BankEvent()
-    data class HoldChanged(val value: String) : BankEvent()
-    data object ShowHome : BankEvent()
-    data object ShowNewAccount : BankEvent()
-    data object ShowJournal : BankEvent()
-    data class SelectAccount(val id: Long) : BankEvent()
-    data object SubmitOpenAccount : BankEvent()
-    data object Deposit : BankEvent()
-    data object Withdraw : BankEvent()
-    data object Transfer : BankEvent()
-    data object PlaceHold : BankEvent()
-    data object CaptureHold : BankEvent()
-    data object ReleaseHold : BankEvent()
-    data object CloseAccount : BankEvent()
-    data object Undo : BankEvent()
-    data object NextDay : BankEvent()
-}

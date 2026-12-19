@@ -16,7 +16,7 @@ mkdir -p "$GEN" "$ROOT/app/libs"
 # the app links DafnyRuntime.jar instead.
 (
   cd "$ROOT/dafny/App-java"
-  find . -name '*.java' ! -path './dafny/*' ! -path './_System/*' ! -path './App.java' -print0 |
+  find . -name '*.java' ! -path './dafny/*' ! -path './_System/*' -print0 |
     while IFS= read -r -d '' file; do
       mkdir -p "$GEN/$(dirname "$file")"
       cp "$file" "$GEN/$file"
@@ -40,4 +40,19 @@ if [[ -z "$RUNTIME_JAR" || ! -f "$RUNTIME_JAR" ]]; then
 fi
 
 cp "$RUNTIME_JAR" "$ROOT/app/libs/DafnyRuntime.jar"
+
+# Extern modules generate _ExternBase___default; App.java still calls __default.
+cat > "$GEN/proofed/ledger/dafny/__default.java" <<'EOF'
+package proofed.ledger.dafny;
+
+/**
+ * Dafny's Java backend emits module constants as calls to {@code __default}.
+ * For an extern module it generates {@code _ExternBase___default} instead, so
+ * this adapter supplies the class those calls expect.
+ */
+public class __default extends _ExternBase___default {
+}
+EOF
+
 echo "Compiled verified Dafny to Java under app/src/main/dafny-java and app/libs."
+

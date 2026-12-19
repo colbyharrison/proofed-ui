@@ -13,8 +13,9 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 val viewModel: BankViewModel = viewModel()
                 BankAppScreen(
-                    view = viewModel.view,
-                    onEvent = viewModel::onEvent,
+                    screen = viewModel.screen,
+                    onTap = viewModel::onTap,
+                    onEdit = viewModel::onEdit,
                 )
             }
         }
