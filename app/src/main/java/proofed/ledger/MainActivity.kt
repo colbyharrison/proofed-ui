@@ -11,9 +11,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                val viewModel: LedgerViewModel = viewModel()
-                LedgerScreen(
-                    state = viewModel.uiState,
+                val viewModel: BankViewModel = viewModel()
+                BankAppScreen(
+                    view = viewModel.view,
                     onEvent = viewModel::onEvent,
                 )
             }

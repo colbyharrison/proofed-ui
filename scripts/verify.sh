@@ -2,4 +2,4 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DAFNY="${DAFNY:-dafny}"
-"$DAFNY" verify "$ROOT/dafny/Ledger.dfy"
+"$DAFNY" verify "$ROOT/dafny/App.dfy" --verify-included-files

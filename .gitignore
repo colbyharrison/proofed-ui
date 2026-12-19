@@ -9,6 +9,7 @@ captures/
 *.apk
 *.ap_
 *.aab
+.kotlin/
 
 # Dafny translation scratch
 dafny/*-java/

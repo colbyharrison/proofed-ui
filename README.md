@@ -1,20 +1,26 @@
-# Proofed ledger
+# Proofed Bank
 
-A small Android account ledger. The Compose screen shows the balance and turns taps into events. Deposit, withdraw, undo, and the rule that the balance never goes negative live in verified Dafny.
+An Android banking app whose rules, parsing, and screen state machine live in verified Dafny. The Compose UI displays the verified view and turns taps into events.
 
 ## What is proved
 
-`dafny verify dafny/Ledger.dfy` checks:
+`dafny verify dafny/App.dfy --verify-included-files` checks the included modules:
 
-- the balance never goes negative
-- withdraw fails and leaves state unchanged when the amount exceeds the balance
-- a successful deposit or withdraw changes the balance by exactly the amount
-- undo restores the previous state
-- amounts must be positive
+- `dafny/Parse.dfy` — amounts and ids are accepted only as positive decimal strings
+- `dafny/Bank.dfy` — multi-account bank laws
+- `dafny/App.dfy` — form text, navigation events, and command dispatch
 
-The Android wrapper checks that an amount is a positive integer before it calls the generated Java. The Compose UI does not contain those rules.
+Bank laws:
 
-Trusted boundary: Dafny’s Java backend, `DafnyRuntime.jar`, the Kotlin wrapper, and Android itself. The proof is about the Dafny core, not the screen.
+- every account balance stays non-negative
+- holds never exceed the balance; available funds are balance minus holds
+- withdraw, transfer, and hold capture fail and leave state unchanged when funds, account status, or the daily limit forbid them
+- a successful transfer conserves the bank total
+- a closed account has zero balance and no holds
+- undo restores the previous bank model
+- amounts and daily limits must be positive
+
+The proof is about the Dafny source. Dafny’s Java backend, `DafnyRuntime.jar`, the Kotlin boundary, Compose, and Android remain trusted. The UI does not reimplement those rules.
 
 ## Pull the repo
 
@@ -28,7 +34,7 @@ cd proofed-ui
 Install [Dafny 4.11.0](https://github.com/dafny-lang/dafny/releases/tag/v4.11.0) and put `dafny` on your `PATH`. Then:
 
 ```bash
-dafny verify dafny/Ledger.dfy
+dafny verify dafny/App.dfy --verify-included-files
 ```
 
 A successful run ends with `0 errors`.
@@ -39,7 +45,7 @@ To regenerate the Java that the app calls:
 ./scripts/compile-dafny.sh
 ```
 
-That script verifies first, translates `dafny/Ledger.dfy` to Java, and copies the generated classes plus `DafnyRuntime.jar` into the Android module.
+That script verifies first, translates `dafny/App.dfy` to Java, and copies the generated classes plus `DafnyRuntime.jar` into the Android module.
 
 ## Build or run the app
 
@@ -57,7 +63,7 @@ Build a debug APK:
 
 The APK is `app/build/outputs/apk/debug/app-debug.apk`.
 
-Run the wrapper tests:
+Run the boundary tests:
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -69,12 +75,12 @@ Install on a connected device or emulator:
 ./gradlew installDebug
 ```
 
-Then open **Proofed Ledger**. Enter a positive amount, then Deposit, Withdraw, or Undo.
+Then open **Proofed Bank**. Create an account, deposit, withdraw, place holds, transfer, and undo.
 
 ## Layout
 
-- `dafny/Ledger.dfy` — verified ledger core
+- `dafny/Parse.dfy`, `dafny/Bank.dfy`, `dafny/App.dfy` — verified core
 - `app/src/main/dafny-java/` — Java translated from that core
 - `app/libs/DafnyRuntime.jar` — Dafny Java runtime
-- `app/src/main/java/proofed/ledger/LedgerClient.kt` — input-checking wrapper
-- `app/src/main/java/proofed/ledger/LedgerScreen.kt` — Compose UI
+- `app/src/main/java/proofed/ledger/BankClient.kt` — type conversion boundary
+- `app/src/main/java/proofed/ledger/BankAppScreen.kt` — Compose UI
