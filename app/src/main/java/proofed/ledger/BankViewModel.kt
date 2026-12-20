@@ -8,18 +8,18 @@ import androidx.lifecycle.ViewModel
 class BankViewModel(
     private val client: BankClient = BankClient(),
 ) : ViewModel() {
-    var screen by mutableStateOf(client.screen())
+    var spec by mutableStateOf(client.screen())
         private set
 
     fun onTap(tapId: Long) {
-        screen = client.tap(tapId)
+        spec = client.tap(tapId)
     }
 
     fun onEdit(fieldId: Long, text: String) {
-        screen = client.edit(fieldId, text)
+        spec = client.edit(fieldId, text)
     }
 
     fun onSlide(sliderId: Long, value: Long) {
-        screen = client.slide(sliderId, value)
+        spec = client.slide(sliderId, value)
     }
 }

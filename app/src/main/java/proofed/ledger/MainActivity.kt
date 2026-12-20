@@ -12,8 +12,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 val viewModel: BankViewModel = viewModel()
-                BankAppScreen(
-                    screen = viewModel.screen,
+                JsonRenderScreen(
+                    spec = viewModel.spec,
                     onTap = viewModel::onTap,
                     onEdit = viewModel::onEdit,
                     onSlide = viewModel::onSlide,

@@ -7,7 +7,7 @@ public abstract class _ExternBase___default {
   public _ExternBase___default() {
   }
   public static boolean KnownCommand(java.math.BigInteger tapId) {
-    return ((java.math.BigInteger.ONE).compareTo(tapId) <= 0) && ((tapId).compareTo(java.math.BigInteger.valueOf(20L)) <= 0);
+    return ((java.math.BigInteger.ONE).compareTo(tapId) <= 0) && ((tapId).compareTo(java.math.BigInteger.valueOf(21L)) <= 0);
   }
   public static boolean KnownField(java.math.BigInteger fieldId) {
     return ((java.math.BigInteger.ONE).compareTo(fieldId) <= 0) && ((fieldId).compareTo(java.math.BigInteger.valueOf(5L)) <= 0);
@@ -59,6 +59,10 @@ public abstract class _ExternBase___default {
   {
     return java.math.BigInteger.valueOf(15L);
   }
+  public static java.math.BigInteger ShowHelpId()
+  {
+    return java.math.BigInteger.valueOf(21L);
+  }
   public static java.math.BigInteger SelectAccountBase()
   {
     return java.math.BigInteger.valueOf(1000L);
@@ -74,6 +78,14 @@ public abstract class _ExternBase___default {
   public static java.math.BigInteger WatchDealBase()
   {
     return java.math.BigInteger.valueOf(4000L);
+  }
+  public static java.math.BigInteger PauseVideoId()
+  {
+    return java.math.BigInteger.valueOf(19L);
+  }
+  public static java.math.BigInteger PlayVideoId()
+  {
+    return java.math.BigInteger.valueOf(18L);
   }
   public static java.math.BigInteger ShowNewAccountId()
   {
@@ -138,14 +150,6 @@ public abstract class _ExternBase___default {
   public static java.math.BigInteger CloseAccountId()
   {
     return java.math.BigInteger.valueOf(13L);
-  }
-  public static java.math.BigInteger PlayVideoId()
-  {
-    return java.math.BigInteger.valueOf(18L);
-  }
-  public static java.math.BigInteger PauseVideoId()
-  {
-    return java.math.BigInteger.valueOf(19L);
   }
   public static java.math.BigInteger OpenBoundsSheetId()
   {

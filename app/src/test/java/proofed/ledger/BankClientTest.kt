@@ -7,15 +7,27 @@ import org.junit.Test
 
 class BankClientTest {
     @Test
-    fun homeScreenDescribesTitleNavAndAccountSection() {
-        val screen = BankClient().screen()
-        assertEquals("Proofed Bank", screen.title)
-        assertTrue(screen.header.any { it.startsWith("Day 0") })
-        assertTrue(screen.allLines().contains("No accounts yet."))
-        assertEquals(listOf("Accounts", "Deals", "Activity", "Bounds"), screen.nav.map { it.caption })
+    fun homeScreenJsonHasTitleNavAndAccountCard() {
+        val client = BankClient()
+        val json = client.screenJson()
+        assertTrue(json.startsWith("{"))
+        assertTrue(json.contains("\"root\""))
+        assertTrue(json.contains("\"type\":\"Heading\"") || json.contains("\"type\": \"Heading\""))
+        val screen = client.screen()
+        assertEquals("page", screen.root)
+        assertTrue(screen.allText().contains("Proofed Bank"))
+        assertTrue(screen.allText().any { it.startsWith("Day 0") })
+        assertTrue(screen.allText().contains("No accounts yet."))
+        assertEquals("Accounts", screen.allButtons().first { it.tapId == BACK }.caption)
+        assertEquals("Deals", screen.allButtons().first { it.tapId == DEALS }.caption)
+        assertEquals("Activity", screen.allButtons().first { it.tapId == JOURNAL }.caption)
+        assertEquals("Bounds", screen.allButtons().first { it.tapId == BOUNDS }.caption)
+        assertEquals("Help", screen.allButtons().first { it.tapId == HELP }.caption)
         assertTrue(screen.allButtons().any { it.caption == "New account" && it.enabled })
         assertFalse(screen.allButtons().first { it.tapId == UNDO }.enabled)
-        assertTrue(screen.overlay.isEmpty())
+        assertFalse(screen.hasType("Drawer"))
+        assertTrue(screen.hasType("Grid"))
+        assertTrue(screen.hasType("Card"))
     }
 
     @Test
@@ -24,13 +36,13 @@ class BankClientTest {
         open(client, "Cash", "100")
         client.edit(AMOUNT, "40")
         var screen = client.tap(DEPOSIT)
-        assertTrue(screen.allLines().contains("Balance 40"))
-        assertTrue(screen.header.any { it.contains("Total 40") })
+        assertTrue(screen.allText().contains("Balance 40"))
+        assertTrue(screen.allText().any { it.contains("Total 40") })
 
         client.edit(AMOUNT, "15")
         screen = client.tap(WITHDRAW)
-        assertTrue(screen.allLines().contains("Balance 25"))
-        assertTrue(screen.header.any { it.contains("Total 25") })
+        assertTrue(screen.allText().contains("Balance 25"))
+        assertTrue(screen.allText().any { it.contains("Total 25") })
     }
 
     @Test
@@ -41,8 +53,8 @@ class BankClientTest {
         client.tap(DEPOSIT)
         client.edit(AMOUNT, "11")
         val screen = client.tap(WITHDRAW)
-        assertTrue(screen.allLines().contains("Balance 10"))
-        assertTrue(screen.header.contains("Not enough available funds."))
+        assertTrue(screen.allText().contains("Balance 10"))
+        assertTrue(screen.allText().contains("Not enough available funds."))
     }
 
     @Test
@@ -58,12 +70,12 @@ class BankClientTest {
         client.edit(AMOUNT, "12")
         client.edit(TARGET, "2")
         screen = client.tap(TRANSFER)
-        assertTrue(screen.allLines().contains("Balance 18"))
-        assertTrue(screen.header.any { it.contains("Total 30") })
+        assertTrue(screen.allText().contains("Balance 18"))
+        assertTrue(screen.allText().any { it.contains("Total 30") })
 
         screen = client.tap(UNDO)
-        assertTrue(screen.allLines().contains("Balance 30"))
-        assertTrue(screen.header.any { it.contains("Total 30") })
+        assertTrue(screen.allText().contains("Balance 30"))
+        assertTrue(screen.allText().any { it.contains("Total 30") })
     }
 
     @Test
@@ -74,16 +86,16 @@ class BankClientTest {
         client.tap(DEPOSIT)
         client.edit(AMOUNT, "7")
         var screen = client.tap(PLACE_HOLD)
-        assertTrue(screen.allLines().contains("Balance 20"))
-        assertTrue(screen.allLines().contains("Available 13"))
-        assertTrue(screen.allLines().any { it.startsWith("Hold #") })
+        assertTrue(screen.allText().contains("Balance 20"))
+        assertTrue(screen.allText().contains("Available 13"))
+        assertTrue(screen.allText().any { it.startsWith("Hold #") })
 
-        val holdLine = screen.allLines().first { it.startsWith("Hold #") }
+        val holdLine = screen.allText().first { it.startsWith("Hold #") }
         val holdId = holdLine.removePrefix("Hold #").substringBefore(":")
         client.edit(HOLD, holdId)
         screen = client.tap(RELEASE)
-        assertTrue(screen.allLines().contains("Available 20"))
-        assertTrue(screen.allLines().none { it.startsWith("Hold #") })
+        assertTrue(screen.allText().contains("Available 20"))
+        assertTrue(screen.allText().none { it.startsWith("Hold #") })
     }
 
     @Test
@@ -92,43 +104,44 @@ class BankClientTest {
         open(client, "Cash", "50")
         client.edit(AMOUNT, "0")
         var screen = client.tap(DEPOSIT)
-        assertTrue(screen.allLines().contains("Balance 0"))
-        assertTrue(screen.header.contains("Amounts and limits must be positive whole numbers."))
+        assertTrue(screen.allText().contains("Balance 0"))
+        assertTrue(screen.allText().contains("Amounts and limits must be positive whole numbers."))
 
         client.edit(AMOUNT, "abc")
         screen = client.tap(DEPOSIT)
-        assertTrue(screen.allLines().contains("Balance 0"))
-        assertTrue(screen.header.contains("Amounts and limits must be positive whole numbers."))
+        assertTrue(screen.allText().contains("Balance 0"))
+        assertTrue(screen.allText().contains("Amounts and limits must be positive whole numbers."))
     }
 
     @Test
     fun disabledUndoTapLeavesTheScreenUnchanged() {
         val client = BankClient()
-        val before = client.screen()
+        val before = client.screenJson()
         val after = client.tap(UNDO)
-        assertEquals(before, after)
+        assertEquals(before, client.screenJson())
+        assertTrue(after.allText().contains("Proofed Bank"))
     }
 
     @Test
     fun dealsListingsChangeShapeAndFollowTheBonusSlider() {
         val client = BankClient()
         var screen = client.tap(DEALS)
-        val titles = screen.allCards().map { it.title }
+        val titles = screen.cardTitles()
         assertTrue(titles.contains("High-yield boost"))
         assertTrue(titles.contains("Travel card"))
         assertTrue(titles.contains("Term deposit"))
         assertTrue(titles.contains("Welcome credit"))
         assertFalse(titles.contains("Loyalty top-up"))
-        assertTrue(screen.allCards().any { it.badges.size >= 2 })
-        assertTrue(screen.allCards().any { it.progress.isNotEmpty() })
-        assertTrue(screen.allCards().any { card -> card.buttons.any { it.caption == "Watch" } })
-        assertTrue(screen.sections.any { it.title == "Eligibility" })
+        assertTrue(screen.badgeCount() >= 2)
+        assertTrue(screen.hasType("Progress"))
+        assertTrue(screen.allButtons().any { it.caption == "Watch" })
+        assertTrue(screen.cardTitles().contains("Eligibility"))
 
         screen = client.slide(BONUS_SLIDER, 30)
         assertEquals(30L, screen.allSliders().first { it.sliderId == BONUS_SLIDER }.value)
-        val filtered = screen.allCards().map { it.title }
+        val filtered = screen.cardTitles()
         assertTrue(filtered.contains("Travel card"))
-        assertTrue(filtered.contains("Loyalty top-up").not())
+        assertFalse(filtered.contains("Loyalty top-up"))
         assertFalse(filtered.contains("High-yield boost"))
         assertFalse(filtered.contains("Welcome credit"))
     }
@@ -144,38 +157,65 @@ class BankClientTest {
         client.tap(DEALS)
 
         var screen = client.tap(SELECT_DEAL + 3)
-        assertTrue(screen.crumbs.contains("Term deposit"))
+        assertTrue(screen.allText().any { it.contains("Term deposit") })
         assertEquals(12L, screen.allSliders().first { it.sliderId == TERM_SLIDER }.value)
         screen = client.slide(TERM_SLIDER, 24)
         assertEquals(24L, screen.allSliders().first { it.sliderId == TERM_SLIDER }.value)
 
         client.tap(DEALS)
         screen = client.tap(SELECT_DEAL + 2)
-        assertTrue(screen.sections.any { it.video.isNotEmpty() })
-        assertFalse(screen.sections.flatMap { it.video }.first().playing)
+        assertTrue(screen.hasType("Video"))
+        assertFalse(screen.videoPlaying())
         screen = client.tap(PLAY)
-        assertTrue(screen.sections.flatMap { it.video }.first().playing)
+        assertTrue(screen.videoPlaying())
 
         screen = client.tap(APPLY_DEAL + 2)
-        assertEquals(1, screen.overlay.size)
-        assertEquals("Confirm application", screen.overlay.first().title)
+        assertTrue(screen.hasType("Drawer"))
+        assertEquals("Confirm application", screen.drawerTitle())
         screen = client.tap(CONFIRM_APPLY)
-        assertTrue(screen.overlay.isEmpty())
-        assertTrue(screen.allLines().any { it.contains("already applied") })
-        assertTrue(screen.sections.any { it.title == "Application" })
+        assertFalse(screen.hasType("Drawer"))
+        assertTrue(screen.allText().any { it.contains("already applied") })
+        assertTrue(screen.cardTitles().contains("Application"))
     }
 
     @Test
     fun boundsScreenDescribesVideoSliderAndOverlay() {
         val client = BankClient()
         var screen = client.tap(BOUNDS)
-        assertTrue(screen.crumbs.contains("Bounds"))
-        assertTrue(screen.sections.any { it.video.isNotEmpty() })
+        assertTrue(screen.allText().any { it.contains("Bounds") })
+        assertTrue(screen.hasType("Video"))
         assertTrue(screen.allSliders().isNotEmpty())
         screen = client.tap(OPEN_BOUNDS_SHEET)
-        assertEquals("Overlay sample", screen.overlay.first().title)
+        assertEquals("Overlay sample", screen.drawerTitle())
         screen = client.tap(CANCEL_SHEET)
-        assertTrue(screen.overlay.isEmpty())
+        assertFalse(screen.hasType("Drawer"))
+    }
+
+    @Test
+    fun helpScreenIsANewJsonLayoutWithNoClientChange() {
+        val client = BankClient()
+        val screen = client.tap(HELP)
+        assertTrue(screen.allText().any { it.contains("Help") })
+        assertTrue(screen.hasType("Alert"))
+        assertTrue(screen.hasType("Separator"))
+        assertTrue(screen.hasType("Grid"))
+        assertTrue(screen.cardTitles().containsAll(listOf("Accounts", "Deals", "Proofs")))
+        assertTrue(screen.allText().any { it.contains("Compose client did not change") })
+        val allowed = setOf(
+            "Stack", "Grid", "Card", "Heading", "Text", "Badge", "Progress",
+            "Button", "Input", "Slider", "Drawer", "Separator", "Alert", "Video",
+        )
+        assertTrue(screen.types().all { it in allowed })
+    }
+
+    @Test
+    fun rendererCatalogCoversHomeJsonWithoutClientScreenClasses() {
+        val screen = BankClient().screen()
+        val allowed = setOf(
+            "Stack", "Grid", "Card", "Heading", "Text", "Badge", "Progress",
+            "Button", "Input", "Slider", "Drawer", "Separator", "Alert", "Video",
+        )
+        assertTrue(screen.types().all { it in allowed })
     }
 
     private fun open(client: BankClient, name: String, limit: String) {
@@ -190,6 +230,7 @@ class BankClientTest {
         const val UNDO = 3L
         const val SUBMIT_OPEN = 5L
         const val BACK = 6L
+        const val JOURNAL = 2L
         const val DEPOSIT = 7L
         const val WITHDRAW = 8L
         const val PLACE_HOLD = 9L
@@ -201,6 +242,7 @@ class BankClientTest {
         const val CANCEL_SHEET = 17L
         const val PLAY = 18L
         const val OPEN_BOUNDS_SHEET = 20L
+        const val HELP = 21L
         const val NAME = 1L
         const val LIMIT = 2L
         const val AMOUNT = 3L
@@ -213,3 +255,15 @@ class BankClientTest {
         const val APPLY_DEAL = 3000L
     }
 }
+
+private fun JsonSpec.cardTitles(): List<String> =
+    elements.values.filter { it.type == "Card" }.map { it.props.optString("title") }
+
+private fun JsonSpec.badgeCount(): Int =
+    elements.values.count { it.type == "Badge" }
+
+private fun JsonSpec.videoPlaying(): Boolean =
+    elements.values.first { it.type == "Video" }.props.optBoolean("playing")
+
+private fun JsonSpec.drawerTitle(): String =
+    elements.values.first { it.type == "Drawer" }.props.optString("title")

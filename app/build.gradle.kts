@@ -44,6 +44,7 @@ android {
 
 dependencies {
     implementation(files("libs/DafnyRuntime.jar"))
+    implementation("org.json:json:20240303")
 
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)

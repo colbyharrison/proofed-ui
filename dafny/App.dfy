@@ -1,16 +1,18 @@
 // Verified application layer.
-// GetScreen returns the full screen description. Tap, Edit, and SetSlider are
-// the only inputs. Compose walks the description and draws it.
+// GetScreen returns a json-render spec. GetScreenJson serializes it.
+// Tap, Edit, and SetSlider are the only inputs. Compose draws the JSON.
 
 include "Parse.dfy"
 include "Format.dfy"
 include "Bank.dfy"
+include "Json.dfy"
 include "Screen.dfy"
 
 module {:extern "proofed.ledger.dafny"} BankApp {
   import opened Parse
   import opened Format
   import opened Bank
+  import opened Json
   import opened Screen
 
   datatype Page =
@@ -21,6 +23,7 @@ module {:extern "proofed.ledger.dafny"} BankApp {
     | Deals
     | DealDetail
     | Bounds
+    | Help
 
   datatype Sheet = NoSheet | ApplySheet | BoundsSheet
 
@@ -44,6 +47,7 @@ module {:extern "proofed.ledger.dafny"} BankApp {
   const PlayVideoId: int := 18
   const PauseVideoId: int := 19
   const OpenBoundsSheetId: int := 20
+  const ShowHelpId: int := 21
   const SelectAccountBase: int := 1000
   const SelectDealBase: int := 2000
   const ApplyDealBase: int := 3000
@@ -66,7 +70,7 @@ module {:extern "proofed.ledger.dafny"} BankApp {
 
   predicate KnownCommand(tapId: int)
   {
-    1 <= tapId <= 20
+    1 <= tapId <= 21
   }
 
   predicate KnownField(fieldId: int)
@@ -77,6 +81,133 @@ module {:extern "proofed.ledger.dafny"} BankApp {
   predicate KnownSlider(sliderId: int)
   {
     sliderId == BonusSliderId || sliderId == TermSliderId
+  }
+
+  class SpecBuilder {
+    var elements: seq<(string, Element)>
+    var nextId: int
+
+    constructor()
+      ensures elements == []
+      ensures nextId == 1
+    {
+      elements := [];
+      nextId := 1;
+    }
+
+    method Fresh(prefix: string) returns (id: string)
+      requires nextId >= 0
+      modifies this
+      ensures nextId == old(nextId) + 1
+      ensures elements == old(elements)
+    {
+      NatToStringNonEmpty(nextId);
+      id := prefix + NatToString(nextId);
+      nextId := nextId + 1;
+    }
+
+    method Add(id: string, el: Element)
+      requires nextId >= 0
+      modifies this
+      ensures elements == old(elements) + [(id, el)]
+      ensures nextId == old(nextId)
+      ensures forall t :: old(HasEnabledTapIn(elements, t)) ==> HasEnabledTapIn(elements, t)
+      ensures forall t :: old(HasTapIn(elements, t)) ==> HasTapIn(elements, t)
+      ensures old(HeadingTextIn(elements)) != "" ==> HeadingTextIn(elements) == old(HeadingTextIn(elements))
+      ensures el.typ != "Drawer" && !old(HasTypeIn(elements, "Drawer")) ==> !HasTypeIn(elements, "Drawer")
+      ensures old(HasTypeIn(elements, "Drawer")) ==> HasTypeIn(elements, "Drawer")
+      ensures el.typ == "Drawer" ==> HasTypeIn(elements, "Drawer")
+    {
+      elements := elements + [(id, el)];
+      forall t | old(HasEnabledTapIn(elements, t))
+        ensures HasEnabledTapIn(elements, t)
+      {
+        HasEnabledTapAppend(old(elements), (id, el), t);
+      }
+      forall t | old(HasTapIn(elements, t))
+        ensures HasTapIn(elements, t)
+      {
+        HasTapAppend(old(elements), (id, el), t);
+      }
+      if old(HeadingTextIn(elements)) != "" {
+        HeadingTextAppend(old(elements), (id, el));
+      }
+      HasTypeAppend(old(elements), (id, el), "Drawer");
+    }
+
+    method AddFresh(prefix: string, el: Element) returns (id: string)
+      requires nextId >= 0
+      modifies this
+      ensures nextId >= 0
+      ensures |elements| == |old(elements)| + 1
+      ensures elements == old(elements) + [(id, el)]
+      ensures elements[|elements| - 1] == (id, el)
+      ensures forall t :: old(HasEnabledTapIn(elements, t)) ==> HasEnabledTapIn(elements, t)
+      ensures forall t :: old(HasTapIn(elements, t)) ==> HasTapIn(elements, t)
+      ensures old(HeadingTextIn(elements)) != "" ==> HeadingTextIn(elements) == old(HeadingTextIn(elements))
+      ensures el.typ != "Drawer" && !old(HasTypeIn(elements, "Drawer")) ==> !HasTypeIn(elements, "Drawer")
+      ensures old(HasTypeIn(elements, "Drawer")) ==> HasTypeIn(elements, "Drawer")
+      ensures el.typ == "Drawer" ==> HasTypeIn(elements, "Drawer")
+    {
+      id := Fresh(prefix);
+      Add(id, el);
+    }
+
+    method AddButton(caption: string, enabled: bool, tapId: int, variant: string) returns (id: string)
+      requires nextId >= 0
+      modifies this
+      ensures nextId >= 0
+      ensures HasTapIn(elements, tapId)
+      ensures enabled ==> HasEnabledTapIn(elements, tapId)
+      ensures forall t :: old(HasEnabledTapIn(elements, t)) ==> HasEnabledTapIn(elements, t)
+      ensures forall t :: old(HasTapIn(elements, t)) ==> HasTapIn(elements, t)
+      ensures old(HeadingTextIn(elements)) != "" ==> HeadingTextIn(elements) == old(HeadingTextIn(elements))
+      ensures !old(HasTypeIn(elements, "Drawer")) ==> !HasTypeIn(elements, "Drawer")
+    {
+      var el := ButtonEl(caption, enabled, tapId, variant);
+      ButtonElTap(caption, enabled, tapId, variant);
+      id := AddFresh("btn", el);
+      HasTapAppend(old(elements), (id, el), tapId);
+      HasEnabledTapAppend(old(elements), (id, el), tapId);
+    }
+
+    method AddText(text: string, variant: string) returns (id: string)
+      requires nextId >= 0
+      modifies this
+      ensures nextId >= 0
+      ensures forall t :: old(HasEnabledTapIn(elements, t)) ==> HasEnabledTapIn(elements, t)
+      ensures forall t :: old(HasTapIn(elements, t)) ==> HasTapIn(elements, t)
+      ensures old(HeadingTextIn(elements)) != "" ==> HeadingTextIn(elements) == old(HeadingTextIn(elements))
+      ensures !old(HasTypeIn(elements, "Drawer")) ==> !HasTypeIn(elements, "Drawer")
+    {
+      id := AddFresh("txt", TextEl(text, variant));
+    }
+
+    method AddTexts(lines: seq<string>, variant: string) returns (ids: seq<string>)
+      requires nextId >= 0
+      modifies this
+      ensures nextId >= 0
+      ensures forall t :: old(HasEnabledTapIn(elements, t)) ==> HasEnabledTapIn(elements, t)
+      ensures forall t :: old(HasTapIn(elements, t)) ==> HasTapIn(elements, t)
+      ensures old(HeadingTextIn(elements)) != "" ==> HeadingTextIn(elements) == old(HeadingTextIn(elements))
+      ensures !old(HasTypeIn(elements, "Drawer")) ==> !HasTypeIn(elements, "Drawer")
+      decreases |lines|
+    {
+      ids := [];
+      var i := 0;
+      while i < |lines|
+        invariant 0 <= i <= |lines|
+        invariant forall t :: old(HasEnabledTapIn(elements, t)) ==> HasEnabledTapIn(elements, t)
+        invariant forall t :: old(HasTapIn(elements, t)) ==> HasTapIn(elements, t)
+        invariant old(HeadingTextIn(elements)) != "" ==> HeadingTextIn(elements) == old(HeadingTextIn(elements))
+        invariant !old(HasTypeIn(elements, "Drawer")) ==> !HasTypeIn(elements, "Drawer")
+        invariant nextId >= 0
+      {
+        var id := AddText(lines[i], variant);
+        ids := ids + [id];
+        i := i + 1;
+      }
+    }
   }
 
   class App {
@@ -216,6 +347,14 @@ module {:extern "proofed.ledger.dafny"} BankApp {
       if n < lo then lo else if n > hi then hi else n
     }
 
+    function ToneVariant(tone: string): string
+    {
+      if tone == "positive" then "default"
+      else if tone == "danger" then "destructive"
+      else if tone == "warning" then "outline"
+      else "secondary"
+    }
+
     constructor()
       ensures ValidApp()
       ensures page == Home
@@ -239,172 +378,181 @@ module {:extern "proofed.ledger.dafny"} BankApp {
       applied := [];
     }
 
-    method NavItems() returns (nav: seq<NavItem>)
+    method AddNav(b: SpecBuilder) returns (id: string)
       requires ValidApp()
-      ensures |nav| == 4
-      ensures nav[0].tapId == ShowHomeId
-      ensures nav[1].tapId == ShowDealsId
-      ensures nav[2].tapId == ShowJournalId
-      ensures nav[3].tapId == ShowBoundsId
-      ensures sheet.NoSheet? ==>
-        nav[0].enabled && nav[1].enabled && nav[2].enabled && nav[3].enabled
+      requires b.nextId >= 0
+      modifies b
+      ensures b.nextId >= 0
+      ensures sheet.NoSheet? ==> HasEnabledTapIn(b.elements, ShowHomeId)
+      ensures sheet.NoSheet? ==> HasEnabledTapIn(b.elements, ShowDealsId)
+      ensures sheet.NoSheet? ==> HasEnabledTapIn(b.elements, ShowJournalId)
+      ensures sheet.NoSheet? ==> HasEnabledTapIn(b.elements, ShowBoundsId)
+      ensures sheet.NoSheet? ==> HasEnabledTapIn(b.elements, ShowHelpId)
+      ensures forall t :: old(HasEnabledTapIn(b.elements, t)) ==> HasEnabledTapIn(b.elements, t)
+      ensures old(HeadingTextIn(b.elements)) != "" ==> HeadingTextIn(b.elements) == old(HeadingTextIn(b.elements))
+      ensures !old(HasTypeIn(b.elements, "Drawer")) ==> !HasTypeIn(b.elements, "Drawer")
     {
       var locked := sheet != NoSheet;
-      nav := [
-        NavItem("Accounts", page.Home? || page.NewAccount? || page.Detail?, !locked, ShowHomeId),
-        NavItem("Deals", page.Deals? || page.DealDetail?, !locked, ShowDealsId),
-        NavItem("Activity", page.Journal?, !locked, ShowJournalId),
-        NavItem("Bounds", page.Bounds?, !locked, ShowBoundsId)
-      ];
+      var accounts := b.AddButton("Accounts", !locked, ShowHomeId, if page.Home? || page.NewAccount? || page.Detail? then "primary" else "secondary");
+      var deals := b.AddButton("Deals", !locked, ShowDealsId, if page.Deals? || page.DealDetail? then "primary" else "secondary");
+      var activity := b.AddButton("Activity", !locked, ShowJournalId, if page.Journal? then "primary" else "secondary");
+      var bounds := b.AddButton("Bounds", !locked, ShowBoundsId, if page.Bounds? then "primary" else "secondary");
+      var help := b.AddButton("Help", !locked, ShowHelpId, if page.Help? then "primary" else "secondary");
+      id := b.AddFresh("nav", GridEl(2, [accounts, deals, activity, bounds, help]));
     }
 
-    method Crumbs() returns (crumbs: seq<string>)
+    method CrumbText() returns (text: string)
       requires ValidApp()
     {
       if page.Home? {
-        crumbs := ["Accounts"];
+        text := "Accounts";
       } else if page.NewAccount? {
-        crumbs := ["Accounts", "New account"];
+        text := "Accounts  /  New account";
       } else if page.Detail? {
-        crumbs := ["Accounts", "Account"];
+        text := "Accounts  /  Account";
       } else if page.Journal? {
-        crumbs := ["Activity"];
+        text := "Activity";
       } else if page.Deals? {
-        crumbs := ["Deals"];
+        text := "Deals";
       } else if page.DealDetail? {
-        crumbs := ["Deals", DealName(selectedDeal)];
+        text := "Deals  /  " + DealName(selectedDeal);
+      } else if page.Bounds? {
+        text := "Bounds";
       } else {
-        crumbs := ["Bounds"];
+        text := "Help";
       }
     }
 
-    method AccountCards() returns (cards: seq<Card>)
+    method AddAccountCards(b: SpecBuilder) returns (ids: seq<string>)
       requires ValidApp()
+      requires b.nextId >= 0
+      modifies b
+      ensures b.nextId >= 0
+      ensures forall t :: old(HasEnabledTapIn(b.elements, t)) ==> HasEnabledTapIn(b.elements, t)
+      ensures old(HeadingTextIn(b.elements)) != "" ==> HeadingTextIn(b.elements) == old(HeadingTextIn(b.elements))
+      ensures !old(HasTypeIn(b.elements, "Drawer")) ==> !HasTypeIn(b.elements, "Drawer")
     {
       var accounts := bank.model.accounts;
-      cards := [];
+      ids := [];
       var i := 0;
       while i < |accounts|
         invariant 0 <= i <= |accounts|
+        invariant forall t :: old(HasEnabledTapIn(b.elements, t)) ==> HasEnabledTapIn(b.elements, t)
+        invariant old(HeadingTextIn(b.elements)) != "" ==> HeadingTextIn(b.elements) == old(HeadingTextIn(b.elements))
+        invariant !old(HasTypeIn(b.elements, "Drawer")) ==> !HasTypeIn(b.elements, "Drawer")
+        invariant b.nextId >= 0
       {
         var account := accounts[i];
         NatToStringNonEmpty(account.id);
         var tap := SelectAccountBase + account.id;
+        var title := b.AddText(account.name + "  #" + NatToString(account.id), "lead");
+        var children := [title];
         if account.status.Open? {
           HoldSumNonNeg(account.holds);
-          var used := account.withdrawnToday;
-          var cap := account.dailyLimit;
-          cards := cards + [Card(
-            account.name + "  #" + NatToString(account.id),
-            [ScreenBadge("Open", Positive)],
-            [
-              "Balance " + NatToString(account.balance),
-              "Available " + NatToString(Available(account))
-            ],
-            [ScreenProgress("Daily limit used", used, cap)],
-            [ScreenButton("Open account", sheet == NoSheet, tap)]
-          )];
+          var badge := b.AddFresh("badge", BadgeEl("Open", ToneVariant("positive")));
+          var balance := b.AddText("Balance " + NatToString(account.balance), "body");
+          var available := b.AddText("Available " + NatToString(Available(account)), "body");
+          var progress := b.AddFresh("prog", ProgressEl("Daily limit used", account.withdrawnToday, account.dailyLimit));
+          var openBtn := b.AddButton("Open account", sheet == NoSheet, tap, "primary");
+          children := children + [badge, balance, available, progress, openBtn];
         } else {
-          cards := cards + [Card(
-            account.name + "  #" + NatToString(account.id),
-            [ScreenBadge("Closed", Neutral)],
-            ["Closed"],
-            [],
-            [ScreenButton("View account", sheet == NoSheet, tap)]
-          )];
+          var badge := b.AddFresh("badge", BadgeEl("Closed", ToneVariant("neutral")));
+          var closed := b.AddText("Closed", "body");
+          var viewBtn := b.AddButton("View account", sheet == NoSheet, tap, "secondary");
+          children := children + [badge, closed, viewBtn];
         }
+        var card := b.AddFresh("card", CardEl(account.name + "  #" + NatToString(account.id), children));
+        ids := ids + [card];
         i := i + 1;
       }
     }
 
-    method DealCards() returns (cards: seq<Card>)
+    method AddDealCard(b: SpecBuilder, id: int) returns (cardId: string)
       requires ValidApp()
-    {
-      cards := [];
-      var ids := [DealHighYield, DealTravel, DealTerm, DealWelcome, DealLoyalty];
-      var i := 0;
-      while i < |ids|
-        invariant 0 <= i <= |ids|
-      {
-        var id := ids[i];
-        if DealVisible(id) {
-          var card := DealCard(id);
-          cards := cards + [card];
-        }
-        i := i + 1;
-      }
-    }
-
-    method DealCard(id: int) returns (card: Card)
-      requires ValidApp()
+      requires b.nextId >= 0
+      modifies b
+      ensures b.nextId >= 0
+      ensures forall t :: old(HasEnabledTapIn(b.elements, t)) ==> HasEnabledTapIn(b.elements, t)
+      ensures old(HeadingTextIn(b.elements)) != "" ==> HeadingTextIn(b.elements) == old(HeadingTextIn(b.elements))
+      ensures !old(HasTypeIn(b.elements, "Drawer")) ==> !HasTypeIn(b.elements, "Drawer")
     {
       var openTap := SelectDealBase + id;
       var applyTap := ApplyDealBase + id;
       var watchTap := WatchDealBase + id;
       var canApply := HasOpenAccount() && !Applied(id) && sheet == NoSheet;
-      var badges := [ScreenBadge("Bonus " + NatToString(DealBonus(id)), Warning)];
+      var title := b.AddText(DealName(id), "lead");
+      var bonus := b.AddFresh("badge", BadgeEl("Bonus " + NatToString(DealBonus(id)), ToneVariant("warning")));
+      var children := [title, bonus];
       if Applied(id) {
-        badges := badges + [ScreenBadge("Applied", Positive)];
+        var appliedBadge := b.AddFresh("badge", BadgeEl("Applied", ToneVariant("positive")));
+        children := children + [appliedBadge];
       }
       if id == DealHighYield {
         TotalBalanceNonNeg(bank.model.accounts);
         var total := TotalBalance(bank.model.accounts);
         var shown := if total > 100 then 100 else total;
-        card := Card(
-          DealName(id),
-          badges + [ScreenBadge("New", Positive)],
-          ["Unlocks after the bank total reaches 100."],
-          [ScreenProgress("Toward unlock", shown, 100)],
-          [
-            ScreenButton("Open deal", sheet == NoSheet, openTap),
-            ScreenButton(if Applied(id) then "Applied" else "Apply", canApply, applyTap)
-          ]
-        );
+        var extra := b.AddFresh("badge", BadgeEl("New", ToneVariant("positive")));
+        var line := b.AddText("Unlocks after the bank total reaches 100.", "body");
+        var progress := b.AddFresh("prog", ProgressEl("Toward unlock", shown, 100));
+        var openBtn := b.AddButton("Open deal", sheet == NoSheet, openTap, "secondary");
+        var applyBtn := b.AddButton(if Applied(id) then "Applied" else "Apply", canApply, applyTap, "primary");
+        children := children + [extra, line, progress, openBtn, applyBtn];
       } else if id == DealTravel {
-        card := Card(
-          DealName(id),
-          badges + [ScreenBadge("Limited", Danger)],
-          ["Watch the product clip, then apply."],
-          [],
-          [
-            ScreenButton("Watch", sheet == NoSheet, watchTap),
-            ScreenButton("Open deal", sheet == NoSheet, openTap),
-            ScreenButton(if Applied(id) then "Applied" else "Apply", canApply, applyTap)
-          ]
-        );
+        var extra := b.AddFresh("badge", BadgeEl("Limited", ToneVariant("danger")));
+        var line := b.AddText("Watch the product clip, then apply.", "body");
+        var watchBtn := b.AddButton("Watch", sheet == NoSheet, watchTap, "secondary");
+        var openBtn := b.AddButton("Open deal", sheet == NoSheet, openTap, "secondary");
+        var applyBtn := b.AddButton(if Applied(id) then "Applied" else "Apply", canApply, applyTap, "primary");
+        children := children + [extra, line, watchBtn, openBtn, applyBtn];
       } else if id == DealTerm {
-        card := Card(
-          DealName(id),
-          badges,
-          ["Current term " + NatToString(termMonths) + " months."],
-          [],
-          [
-            ScreenButton("Open deal", sheet == NoSheet, openTap),
-            ScreenButton(if Applied(id) then "Applied" else "Apply", canApply, applyTap)
-          ]
-        );
+        var line := b.AddText("Current term " + NatToString(termMonths) + " months.", "body");
+        var openBtn := b.AddButton("Open deal", sheet == NoSheet, openTap, "secondary");
+        var applyBtn := b.AddButton(if Applied(id) then "Applied" else "Apply", canApply, applyTap, "primary");
+        children := children + [line, openBtn, applyBtn];
       } else if id == DealWelcome {
-        card := Card(
-          DealName(id),
-          badges + [ScreenBadge("First account", Neutral)],
-          ["Listed only while the bank has no accounts."],
-          [],
-          [
-            ScreenButton("Open deal", sheet == NoSheet, openTap),
-            ScreenButton("Apply", false, applyTap)
-          ]
-        );
+        var extra := b.AddFresh("badge", BadgeEl("First account", ToneVariant("neutral")));
+        var line := b.AddText("Listed only while the bank has no accounts.", "body");
+        var openBtn := b.AddButton("Open deal", sheet == NoSheet, openTap, "secondary");
+        var applyBtn := b.AddButton("Apply", false, applyTap, "primary");
+        children := children + [extra, line, openBtn, applyBtn];
       } else {
-        card := Card(
-          DealName(id),
-          badges + [ScreenBadge("Balance 50+", Positive)],
-          ["Listed only when the bank total is at least 50."],
-          [ScreenProgress("Bank total", if TotalBalance(bank.model.accounts) > 50 then 50 else TotalBalance(bank.model.accounts), 50)],
-          [
-            ScreenButton("Open deal", sheet == NoSheet, openTap),
-            ScreenButton(if Applied(id) then "Applied" else "Apply", canApply, applyTap)
-          ]
-        );
+        TotalBalanceNonNeg(bank.model.accounts);
+        var total := TotalBalance(bank.model.accounts);
+        var extra := b.AddFresh("badge", BadgeEl("Balance 50+", ToneVariant("positive")));
+        var line := b.AddText("Listed only when the bank total is at least 50.", "body");
+        var progress := b.AddFresh("prog", ProgressEl("Bank total", if total > 50 then 50 else total, 50));
+        var openBtn := b.AddButton("Open deal", sheet == NoSheet, openTap, "secondary");
+        var applyBtn := b.AddButton(if Applied(id) then "Applied" else "Apply", canApply, applyTap, "primary");
+        children := children + [extra, line, progress, openBtn, applyBtn];
+      }
+      cardId := b.AddFresh("card", CardEl(DealName(id), children));
+    }
+
+    method AddDealCards(b: SpecBuilder) returns (ids: seq<string>)
+      requires ValidApp()
+      requires b.nextId >= 0
+      modifies b
+      ensures b.nextId >= 0
+      ensures forall t :: old(HasEnabledTapIn(b.elements, t)) ==> HasEnabledTapIn(b.elements, t)
+      ensures old(HeadingTextIn(b.elements)) != "" ==> HeadingTextIn(b.elements) == old(HeadingTextIn(b.elements))
+      ensures !old(HasTypeIn(b.elements, "Drawer")) ==> !HasTypeIn(b.elements, "Drawer")
+    {
+      ids := [];
+      var idsToShow := [DealHighYield, DealTravel, DealTerm, DealWelcome, DealLoyalty];
+      var i := 0;
+      while i < |idsToShow|
+        invariant 0 <= i <= |idsToShow|
+        invariant forall t :: old(HasEnabledTapIn(b.elements, t)) ==> HasEnabledTapIn(b.elements, t)
+        invariant old(HeadingTextIn(b.elements)) != "" ==> HeadingTextIn(b.elements) == old(HeadingTextIn(b.elements))
+        invariant !old(HasTypeIn(b.elements, "Drawer")) ==> !HasTypeIn(b.elements, "Drawer")
+        invariant b.nextId >= 0
+      {
+        var id := idsToShow[i];
+        if DealVisible(id) {
+          var card := AddDealCard(b, id);
+          ids := ids + [card];
+        }
+        i := i + 1;
       }
     }
 
@@ -471,125 +619,116 @@ module {:extern "proofed.ledger.dafny"} BankApp {
       }
     }
 
-    method EmptySection(title: string, lines: seq<string>) returns (section: Section)
+    method AddVideo(b: SpecBuilder, poster: string, overlay: string) returns (id: string)
+      requires ValidApp()
+      requires b.nextId >= 0
+      modifies b
+      ensures b.nextId >= 0
+      ensures forall t :: old(HasEnabledTapIn(b.elements, t)) ==> HasEnabledTapIn(b.elements, t)
+      ensures old(HeadingTextIn(b.elements)) != "" ==> HeadingTextIn(b.elements) == old(HeadingTextIn(b.elements))
+      ensures !old(HasTypeIn(b.elements, "Drawer")) ==> !HasTypeIn(b.elements, "Drawer")
     {
-      section := Section(title, lines, [], [], [], [], []);
+      var action := b.AddButton(
+        if videoPlaying then "Pause" else "Play",
+        true,
+        if videoPlaying then PauseVideoId else PlayVideoId,
+        "secondary"
+      );
+      id := b.AddFresh("video", VideoEl(poster, overlay, videoPlaying, [action]));
     }
 
-    method GetScreen() returns (desc: ScreenDesc)
+    method GetScreen() returns (spec: Spec)
       requires ValidApp()
-      ensures desc.title == "Proofed Bank"
-      ensures |desc.nav| == 4
-      ensures desc.nav[0].tapId == ShowHomeId
-      ensures desc.nav[1].tapId == ShowDealsId
-      ensures desc.nav[2].tapId == ShowJournalId
-      ensures desc.nav[3].tapId == ShowBoundsId
-      ensures sheet.NoSheet? ==>
-        desc.nav[0].enabled && desc.nav[1].enabled &&
-        desc.nav[2].enabled && desc.nav[3].enabled
-      ensures |desc.overlay| <= 1
-      ensures sheet.NoSheet? <==> |desc.overlay| == 0
-      ensures page.Home? && sheet.NoSheet? ==>
-        |desc.sections| >= 1 &&
-        |desc.sections[0].buttons| >= 1 &&
-        desc.sections[0].buttons[0].tapId == ShowNewAccountId &&
-        desc.sections[0].buttons[0].enabled
+      ensures spec.root == "page"
+      ensures FindElement(spec.elements, "page") >= 0
+      ensures HeadingText(spec) == "Proofed Bank"
+      ensures sheet.NoSheet? ==> HasEnabledTap(spec, ShowHomeId)
+      ensures sheet.NoSheet? ==> HasEnabledTap(spec, ShowDealsId)
+      ensures sheet.NoSheet? ==> HasEnabledTap(spec, ShowJournalId)
+      ensures sheet.NoSheet? ==> HasEnabledTap(spec, ShowBoundsId)
+      ensures sheet.NoSheet? ==> HasEnabledTap(spec, ShowHelpId)
+      ensures sheet.NoSheet? <==> !HasType(spec, "Drawer")
+      ensures page.Home? && sheet.NoSheet? ==> HasEnabledTap(spec, ShowNewAccountId)
+      ensures HasTap(spec, UndoId) || !page.Home?
     {
-      var nav := NavItems();
-      var crumbs := Crumbs();
-      var header := HeaderLines();
-      var sections: seq<Section> := [];
+      var b := new SpecBuilder();
+      var title := b.AddFresh("title", HeadingEl("Proofed Bank", "h1"));
+      HeadingTextFirst(title, "Proofed Bank", "h1", []);
+      assert HeadingTextIn(b.elements) == "Proofed Bank";
+      var nav := AddNav(b);
+      var crumbs := CrumbText();
+      var crumbId := b.AddText(crumbs, "caption");
+      var headerIds := b.AddTexts(HeaderLines(), "body");
+      var bodyIds: seq<string> := [];
+
       if page.Home? {
-        var cards := AccountCards();
-        var accountLines: seq<string> := if |cards| == 0 then ["No accounts yet."] else [];
-        sections := [
-          Section(
-            "Accounts",
-            accountLines,
-            cards,
-            [],
-            [],
-            [
-              ScreenButton("New account", sheet == NoSheet, ShowNewAccountId),
-              ScreenButton("Undo", sheet == NoSheet && bank.CanUndo(), UndoId),
-              ScreenButton("Next day", sheet == NoSheet, NextDayId)
-            ],
-            []
-          )
-        ];
+        var cards := AddAccountCards(b);
+        var lines: seq<string> := [];
+        if |cards| == 0 {
+          lines := ["No accounts yet."];
+        }
+        var lineIds := b.AddTexts(lines, "body");
+        var newBtn := b.AddButton("New account", sheet == NoSheet, ShowNewAccountId, "primary");
+        var undoBtn := b.AddButton("Undo", sheet == NoSheet && bank.CanUndo(), UndoId, "secondary");
+        var nextBtn := b.AddButton("Next day", sheet == NoSheet, NextDayId, "primary");
+        var section := b.AddFresh("card", CardEl("Accounts", lineIds + cards + [newBtn, undoBtn, nextBtn]));
+        bodyIds := [section];
+        if sheet.NoSheet? {
+          assert HasEnabledTapIn(b.elements, ShowNewAccountId);
+        }
+        assert HasTapIn(b.elements, UndoId);
       } else if page.NewAccount? {
-        sections := [
-          Section(
-            "New account",
-            [],
-            [],
-            [
-              ScreenField(NameFieldId, "Account name", nameText),
-              ScreenField(LimitFieldId, "Daily limit", limitText)
-            ],
-            [],
-            [
-              ScreenButton("Open account", sheet == NoSheet, SubmitOpenAccountId),
-              ScreenButton("Back", sheet == NoSheet, ShowHomeId)
-            ],
-            []
-          )
-        ];
+        var nameField := b.AddFresh("in", InputEl("Account name", "name", nameText, NameFieldId));
+        var limitField := b.AddFresh("in", InputEl("Daily limit", "limit", limitText, LimitFieldId));
+        var openBtn := b.AddButton("Open account", sheet == NoSheet, SubmitOpenAccountId, "primary");
+        var backBtn := b.AddButton("Back", sheet == NoSheet, ShowHomeId, "secondary");
+        var section := b.AddFresh("card", CardEl("New account", [nameField, limitField, openBtn, backBtn]));
+        bodyIds := [section];
       } else if page.Detail? {
         var detailLines := DetailLines();
         var holdLines := HoldLines();
         var open := AccountOpen() && sheet == NoSheet;
-        sections := [
-          Section("Account", detailLines, [], [
-            ScreenField(AmountFieldId, "Amount", amountText),
-            ScreenField(TargetFieldId, "Target account id", targetText),
-            ScreenField(HoldFieldId, "Hold id", holdText)
-          ], [], [
-            ScreenButton("Deposit", open, DepositId),
-            ScreenButton("Withdraw", open, WithdrawId),
-            ScreenButton("Place hold", open, PlaceHoldId),
-            ScreenButton("Transfer", open, TransferId),
-            ScreenButton("Capture", open, CaptureHoldId),
-            ScreenButton("Release", open, ReleaseHoldId),
-            ScreenButton("Close account", open, CloseAccountId),
-            ScreenButton("Undo", sheet == NoSheet && bank.CanUndo(), UndoId),
-            ScreenButton("Back", sheet == NoSheet, ShowHomeId)
-          ], [])
-        ];
+        var lineIds := b.AddTexts(detailLines, "body");
+        var amount := b.AddFresh("in", InputEl("Amount", "amount", amountText, AmountFieldId));
+        var target := b.AddFresh("in", InputEl("Target account id", "target", targetText, TargetFieldId));
+        var hold := b.AddFresh("in", InputEl("Hold id", "hold", holdText, HoldFieldId));
+        var deposit := b.AddButton("Deposit", open, DepositId, "primary");
+        var withdraw := b.AddButton("Withdraw", open, WithdrawId, "primary");
+        var place := b.AddButton("Place hold", open, PlaceHoldId, "secondary");
+        var transfer := b.AddButton("Transfer", open, TransferId, "secondary");
+        var capture := b.AddButton("Capture", open, CaptureHoldId, "secondary");
+        var release := b.AddButton("Release", open, ReleaseHoldId, "secondary");
+        var close := b.AddButton("Close account", open, CloseAccountId, "secondary");
+        var undo := b.AddButton("Undo", sheet == NoSheet && bank.CanUndo(), UndoId, "secondary");
+        var back := b.AddButton("Back", sheet == NoSheet, ShowHomeId, "secondary");
+        var section := b.AddFresh("card", CardEl("Account", lineIds + [amount, target, hold, deposit, withdraw, place, transfer, capture, release, close, undo, back]));
+        bodyIds := [section];
         if |holdLines| > 0 {
-          var holdsSection := EmptySection("Holds", holdLines);
-          sections := sections + [holdsSection];
+          var holdIds := b.AddTexts(holdLines, "body");
+          var holds := b.AddFresh("card", CardEl("Holds", holdIds));
+          bodyIds := bodyIds + [holds];
         }
       } else if page.Journal? {
         var journalLines := JournalLines();
-        sections := [
-          Section("Journal", journalLines, [], [], [], [
-            ScreenButton("Back", sheet == NoSheet, ShowHomeId)
-          ], [])
-        ];
+        var lineIds := b.AddTexts(journalLines, "body");
+        var back := b.AddButton("Back", sheet == NoSheet, ShowHomeId, "secondary");
+        var section := b.AddFresh("card", CardEl("Journal", lineIds + [back]));
+        bodyIds := [section];
       } else if page.Deals? {
-        var dealCards := DealCards();
+        var filterLine := b.AddText("Hide deals whose bonus is below this value.", "body");
+        var slider := b.AddFresh("sld", SliderEl("Minimum bonus", bonusMin, 0, 50, BonusSliderId));
+        var filter := b.AddFresh("card", CardEl("Bonus filter", [filterLine, slider]));
+        var dealCards := AddDealCards(b);
         var listingLines: seq<string> :=
           if |dealCards| == 0 then ["No deals match this bonus filter."] else
           ["Each listing can show badges, progress, and different actions."];
-        sections := [
-          Section(
-            "Bonus filter",
-            ["Hide deals whose bonus is below this value."],
-            [],
-            [],
-            [ScreenSlider(BonusSliderId, "Minimum bonus", bonusMin, 0, 50)],
-            [],
-            []
-          ),
-          Section("Deal listings", listingLines, dealCards, [], [], [], [])
-        ];
+        var listingLineIds := b.AddTexts(listingLines, "body");
+        var listings := b.AddFresh("card", CardEl("Deal listings", listingLineIds + dealCards));
+        bodyIds := [filter, listings];
         if !HasOpenAccount() {
-          var eligibility := EmptySection(
-            "Eligibility",
-            ["Open an account before you can apply for a deal."]
-          );
-          sections := sections + [eligibility];
+          var eligLine := b.AddText("Open an account before you can apply for a deal.", "body");
+          var eligibility := b.AddFresh("card", CardEl("Eligibility", [eligLine]));
+          bodyIds := bodyIds + [eligibility];
         }
       } else if page.DealDetail? {
         var dealLines := [
@@ -598,127 +737,123 @@ module {:extern "proofed.ledger.dafny"} BankApp {
           if Applied(selectedDeal) then "You already applied." else "Not applied yet."
         ];
         var canApply := HasOpenAccount() && !Applied(selectedDeal) && sheet == NoSheet;
-        sections := [
-          Section("Deal", dealLines, [], [], [], [
-            ScreenButton(if Applied(selectedDeal) then "Applied" else "Apply", canApply, ApplyDealBase + selectedDeal),
-            ScreenButton("Back", sheet == NoSheet, ShowDealsId)
-          ], [])
-        ];
+        var lineIds := b.AddTexts(dealLines, "body");
+        var apply := b.AddButton(if Applied(selectedDeal) then "Applied" else "Apply", canApply, ApplyDealBase + selectedDeal, "primary");
+        var back := b.AddButton("Back", sheet == NoSheet, ShowDealsId, "secondary");
+        var section := b.AddFresh("card", CardEl("Deal", lineIds + [apply, back]));
+        bodyIds := [section];
         if selectedDeal == DealTravel || selectedDeal == DealHighYield {
-          sections := sections + [Section(
-            "Product clip",
-            ["The core names the poster, overlay text, and play state. It does not name video pixels."],
-            [],
-            [],
-            [],
-            [],
-            [VideoRegion(
-              DealName(selectedDeal) + " poster",
-              if videoPlaying then "Playing  ·  " + DealName(selectedDeal) else "Paused  ·  tap Play",
-              videoPlaying,
-              PlayVideoId,
-              PauseVideoId
-            )]
-          )];
+          var clipLine := b.AddText("The core names the poster, overlay text, and play state. It does not name video pixels.", "muted");
+          var video := AddVideo(
+            b,
+            DealName(selectedDeal) + " poster",
+            if videoPlaying then "Playing  ·  " + DealName(selectedDeal) else "Paused  ·  tap Play"
+          );
+          var clip := b.AddFresh("card", CardEl("Product clip", [clipLine, video]));
+          bodyIds := bodyIds + [clip];
         }
         if selectedDeal == DealTerm {
-          sections := sections + [Section(
-            "Term",
-            ["The slider value lives in the Dafny core."],
-            [],
-            [],
-            [ScreenSlider(TermSliderId, "Term in months", termMonths, 6, 60)],
-            [],
-            []
-          )];
+          var termLine := b.AddText("The slider value lives in the Dafny core.", "body");
+          var termSlider := b.AddFresh("sld", SliderEl("Term in months", termMonths, 6, 60, TermSliderId));
+          var term := b.AddFresh("card", CardEl("Term", [termLine, termSlider]));
+          bodyIds := bodyIds + [term];
         }
         if Applied(selectedDeal) {
-          var appliedSection := EmptySection("Application", ["This deal stays marked applied until you leave the demo."]);
-          sections := sections + [appliedSection];
+          var appliedLine := b.AddText("This deal stays marked applied until you leave the demo.", "body");
+          var appliedSection := b.AddFresh("card", CardEl("Application", [appliedLine]));
+          bodyIds := bodyIds + [appliedSection];
         }
+      } else if page.Bounds? {
+        var canLine := b.AddText("Title, nav, crumbs, sections, cards, badges, progress, fields, sliders, buttons, overlays, and a video region.", "body");
+        var decideLine := b.AddText("The core decides which of those appear.", "body");
+        var sample := b.AddFresh("sld", SliderEl("Sample term", termMonths, 6, 60, TermSliderId));
+        var overlayBtn := b.AddButton("Show overlay", sheet == NoSheet, OpenBoundsSheetId, "primary");
+        var video := AddVideo(
+          b,
+          "Bounds poster",
+          if videoPlaying then "Playing  ·  frames are not in the description" else "Paused  ·  poster and overlay text only"
+        );
+        var can := b.AddFresh("card", CardEl("What the description can say", [canLine, decideLine, sample, overlayBtn, video]));
+        var stop1 := b.AddText("Continuous drag is sampled into a slider value. The gesture path is not described.", "body");
+        var stop2 := b.AddText("Animation frames, custom drawing, and video frames are not named.", "body");
+        var stop3 := b.AddText("Accessibility beyond the captions in this description is left to the renderer and the OS.", "body");
+        var stop := b.AddFresh("card", CardEl("Where the description stops", [stop1, stop2, stop3]));
+        bodyIds := [can, stop];
       } else {
-        sections := [
-          Section(
-            "What the description can say",
-            [
-              "Title, nav, crumbs, sections, cards, badges, progress, fields, sliders, buttons, overlays, and a video region.",
-              "The core decides which of those appear."
-            ],
-            [],
-            [],
-            [ScreenSlider(TermSliderId, "Sample term", termMonths, 6, 60)],
-            [ScreenButton("Show overlay", sheet == NoSheet, OpenBoundsSheetId)],
-            [VideoRegion(
-              "Bounds poster",
-              if videoPlaying then "Playing  ·  frames are not in the description" else "Paused  ·  poster and overlay text only",
-              videoPlaying,
-              PlayVideoId,
-              PauseVideoId
-            )]
-          ),
-          Section(
-            "Where the description stops",
-            [
-              "Continuous drag is sampled into a slider value. The gesture path is not described.",
-              "Animation frames, custom drawing, and video frames are not named.",
-              "Accessibility beyond the captions in this description is left to the renderer and the OS."
-            ],
-            [],
-            [],
-            [],
-            [],
-            []
-          )
-        ];
+        var alert := b.AddFresh("alert", AlertEl(
+          "New layout, same client",
+          "This Help page is json-render JSON from Dafny. The Compose client did not change.",
+          "info"
+        ));
+        var intro := b.AddText("A two-column grid of topic cards is a new arrangement of catalog components.", "body");
+        var sep := b.AddFresh("sep", SeparatorEl());
+        var accountsTitle := b.AddText("Open accounts, deposit, withdraw, hold, and transfer.", "body");
+        var accountsCard := b.AddFresh("card", CardEl("Accounts", [accountsTitle]));
+        var dealsTitle := b.AddText("Mixed listings, a bonus slider, video, and an apply sheet.", "body");
+        var dealsCard := b.AddFresh("card", CardEl("Deals", [dealsTitle]));
+        var proofsTitle := b.AddText("Dafny emits the JSON. The client only draws it and sends events back.", "body");
+        var proofsCard := b.AddFresh("card", CardEl("Proofs", [proofsTitle]));
+        var grid := b.AddFresh("grid", GridEl(2, [accountsCard, dealsCard, proofsCard]));
+        var back := b.AddButton("Back", sheet == NoSheet, ShowHomeId, "secondary");
+        bodyIds := [alert, intro, sep, grid, back];
       }
 
-      var overlay: seq<Overlay> := [];
+      var children := [title, nav, crumbId] + headerIds + bodyIds;
       if sheet.ApplySheet? {
-        overlay := [Overlay(
-          "Confirm application",
-          [
-            "Apply for " + DealName(selectedDeal) + "?",
-            "This sheet sits on top of the deal. The core owns whether it is open."
-          ],
-          [],
-          [],
-          [
-            ScreenButton("Confirm", true, ConfirmApplyId),
-            ScreenButton("Cancel", true, CancelSheetId)
-          ]
-        )];
+        var line1 := b.AddText("Apply for " + DealName(selectedDeal) + "?", "body");
+        var line2 := b.AddText("This sheet sits on top of the deal. The core owns whether it is open.", "body");
+        var confirm := b.AddButton("Confirm", true, ConfirmApplyId, "primary");
+        var cancel := b.AddButton("Cancel", true, CancelSheetId, "secondary");
+        var drawer := b.AddFresh("drawer", DrawerEl("Confirm application", "Confirm this deal application.", [line1, line2, confirm, cancel]));
+        children := children + [drawer];
+        HasTypeAppend(b.elements[..|b.elements|-1], b.elements[|b.elements|-1], "Drawer");
       } else if sheet.BoundsSheet? {
-        overlay := [Overlay(
-          "Overlay sample",
-          [
-            "This sheet is part of the screen description.",
-            "A swipe to dismiss it would be a renderer gesture, not a described control."
-          ],
-          [],
-          [],
-          [ScreenButton("Close", true, CancelSheetId)]
-        )];
+        var line1 := b.AddText("This sheet is part of the screen description.", "body");
+        var line2 := b.AddText("A swipe to dismiss it would be a renderer gesture, not a described control.", "body");
+        var close := b.AddButton("Close", true, CancelSheetId, "secondary");
+        var drawer := b.AddFresh("drawer", DrawerEl("Overlay sample", "Sample overlay from the core.", [line1, line2, close]));
+        children := children + [drawer];
+        HasTypeAppend(b.elements[..|b.elements|-1], b.elements[|b.elements|-1], "Drawer");
       }
 
-      desc := ScreenDesc("Proofed Bank", nav, crumbs, header, sections, overlay);
+      var pageId := "page";
+      b.Add(pageId, StackEl(children));
+      spec := Spec(pageId, b.elements);
+      FindElementAppend(b.elements[..|b.elements|-1], "page", b.elements[|b.elements|-1]);
+      assert spec.elements[|spec.elements|-1].0 == "page";
+      assert HeadingText(spec) == "Proofed Bank";
+      if sheet.NoSheet? {
+        assert !HasType(spec, "Drawer");
+      } else {
+        assert HasType(spec, "Drawer");
+      }
+    }
+
+    method GetScreenJson() returns (json: string)
+      requires ValidApp()
+      ensures |json| >= 2
+      ensures json[0] == '{'
+      ensures json[|json| - 1] == '}'
+    {
+      var spec := GetScreen();
+      json := SerializeSpec(spec);
+      SerializeSpecBraces(spec);
     }
 
     method FindButton(buttons: seq<ScreenButton>, tapId: int) returns (index: int)
-      ensures index < 0 ==> forall i :: 0 <= i < |buttons| ==> buttons[i].tapId != tapId
-      ensures index >= 0 ==> 0 <= index < |buttons| && buttons[index].tapId == tapId
-      ensures index >= 0 ==> forall j :: 0 <= j < index ==> buttons[j].tapId != tapId
-      ensures |buttons| > 0 && buttons[0].tapId == tapId ==> index == 0
+      ensures index < 0 ==> forall i :: 0 <= i < |buttons| ==> buttons[i].tapId != tapId || !buttons[i].enabled
+      ensures index >= 0 ==> 0 <= index < |buttons| && buttons[index].tapId == tapId && buttons[index].enabled
+      ensures index >= 0 ==> forall j :: 0 <= j < index ==> buttons[j].tapId != tapId || !buttons[j].enabled
     {
       index := -1;
       var i := 0;
       while i < |buttons|
         invariant 0 <= i <= |buttons|
-        invariant index < 0 ==> forall j :: 0 <= j < i ==> buttons[j].tapId != tapId
-        invariant index >= 0 ==> 0 <= index < i && buttons[index].tapId == tapId
-        invariant index >= 0 ==> forall j :: 0 <= j < index ==> buttons[j].tapId != tapId
-        invariant |buttons| > 0 && buttons[0].tapId == tapId && i > 0 ==> index == 0
+        invariant index < 0 ==> forall j :: 0 <= j < i ==> buttons[j].tapId != tapId || !buttons[j].enabled
+        invariant index >= 0 ==> 0 <= index < i && buttons[index].tapId == tapId && buttons[index].enabled
+        invariant index >= 0 ==> forall j :: 0 <= j < index ==> buttons[j].tapId != tapId || !buttons[j].enabled
       {
-        if buttons[i].tapId == tapId && index < 0 {
+        if buttons[i].tapId == tapId && buttons[i].enabled && index < 0 {
           index := i;
         }
         i := i + 1;
@@ -792,46 +927,26 @@ module {:extern "proofed.ledger.dafny"} BankApp {
         bank.model == old(bank.model) &&
         message == old(message)
     {
-      var desc := GetScreen();
-      var buttons := AllButtons(desc);
+      var spec := GetScreen();
+      var buttons := SpecButtons(spec);
       var index := FindButton(buttons, tapId);
-      AllButtonsNavPrefix(desc);
-      if sheet.NoSheet? {
-        assert buttons[0].tapId == ShowHomeId && buttons[0].enabled;
-        assert buttons[1].tapId == ShowDealsId && buttons[1].enabled;
-        assert buttons[2].tapId == ShowJournalId && buttons[2].enabled;
-      }
-      if tapId == ShowNewAccountId && page.Home? && sheet.NoSheet? {
-        NavButtonsLength(desc.nav);
-        SectionsButtonsPrefix(desc.sections);
-        SectionButtonsPrefix(desc.sections[0]);
-        assert buttons[4].tapId == ShowNewAccountId && buttons[4].enabled;
-      }
       if tapId == ShowHomeId && sheet.NoSheet? {
-        assert buttons[0].tapId == tapId && buttons[0].enabled;
-        assert index == 0;
-        assert buttons[index].enabled;
+        HasEnabledTapImpliesButtons(spec.elements, ShowHomeId);
+        assert index >= 0 && buttons[index].enabled;
       }
       if tapId == ShowDealsId && sheet.NoSheet? {
-        assert buttons[1].tapId == tapId && buttons[1].enabled;
-        assert buttons[0].tapId != tapId;
-        assert index == 1;
-        assert buttons[index].enabled;
+        HasEnabledTapImpliesButtons(spec.elements, ShowDealsId);
+        assert index >= 0 && buttons[index].enabled;
       }
       if tapId == ShowJournalId && sheet.NoSheet? {
-        assert buttons[2].tapId == tapId && buttons[2].enabled;
-        assert buttons[0].tapId != tapId && buttons[1].tapId != tapId;
-        assert index == 2;
-        assert buttons[index].enabled;
+        HasEnabledTapImpliesButtons(spec.elements, ShowJournalId);
+        assert index >= 0 && buttons[index].enabled;
       }
       if tapId == ShowNewAccountId && page.Home? && sheet.NoSheet? {
-        assert buttons[4].tapId == tapId && buttons[4].enabled;
-        assert buttons[0].tapId != tapId && buttons[1].tapId != tapId;
-        assert buttons[2].tapId != tapId && buttons[3].tapId != tapId;
-        assert index == 4;
-        assert buttons[index].enabled;
+        HasEnabledTapImpliesButtons(spec.elements, ShowNewAccountId);
+        assert index >= 0 && buttons[index].enabled;
       }
-      if index < 0 || !buttons[index].enabled {
+      if index < 0 {
         return;
       }
       if tapId == ShowNewAccountId {
@@ -847,6 +962,9 @@ module {:extern "proofed.ledger.dafny"} BankApp {
         videoPlaying := false;
       } else if tapId == ShowBoundsId {
         page := Bounds;
+      } else if tapId == ShowHelpId {
+        page := Help;
+        videoPlaying := false;
       } else if tapId == UndoId {
         var outcome := bank.Undo();
         message := OutcomeMessage(outcome);

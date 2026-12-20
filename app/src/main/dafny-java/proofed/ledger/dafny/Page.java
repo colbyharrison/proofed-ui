@@ -36,6 +36,9 @@ public abstract class Page {
   public static Page create_Bounds() {
     return new Page_Bounds();
   }
+  public static Page create_Help() {
+    return new Page_Help();
+  }
   public boolean is_Home() { return this instanceof Page_Home; }
   public boolean is_NewAccount() { return this instanceof Page_NewAccount; }
   public boolean is_Detail() { return this instanceof Page_Detail; }
@@ -43,6 +46,7 @@ public abstract class Page {
   public boolean is_Deals() { return this instanceof Page_Deals; }
   public boolean is_DealDetail() { return this instanceof Page_DealDetail; }
   public boolean is_Bounds() { return this instanceof Page_Bounds; }
+  public boolean is_Help() { return this instanceof Page_Help; }
   public static java.util.ArrayList<Page> AllSingletonConstructors() {
     java.util.ArrayList<Page> singleton_iterator = new java.util.ArrayList<>();
     singleton_iterator.add(new Page_Home());
@@ -52,6 +56,7 @@ public abstract class Page {
     singleton_iterator.add(new Page_Deals());
     singleton_iterator.add(new Page_DealDetail());
     singleton_iterator.add(new Page_Bounds());
+    singleton_iterator.add(new Page_Help());
     return singleton_iterator;
   }
 }

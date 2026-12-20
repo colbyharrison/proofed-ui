@@ -158,6 +158,17 @@ public class App {
       return n;
     }
   }
+  public dafny.DafnySequence<? extends dafny.CodePoint> ToneVariant(dafny.DafnySequence<? extends dafny.CodePoint> tone) {
+    if ((tone).equals(dafny.DafnySequence.asUnicodeString("positive"))) {
+      return dafny.DafnySequence.asUnicodeString("default");
+    } else if ((tone).equals(dafny.DafnySequence.asUnicodeString("danger"))) {
+      return dafny.DafnySequence.asUnicodeString("destructive");
+    } else if ((tone).equals(dafny.DafnySequence.asUnicodeString("warning"))) {
+      return dafny.DafnySequence.asUnicodeString("outline");
+    } else {
+      return dafny.DafnySequence.asUnicodeString("secondary");
+    }
+  }
   public void __ctor()
   {
     Bank.Bank _nw0 = new Bank.Bank();
@@ -178,45 +189,69 @@ public class App {
     (this).sheet = Sheet.create_NoSheet();
     (this).applied = dafny.DafnySequence.<java.math.BigInteger> empty(dafny.TypeDescriptor.BIG_INTEGER);
   }
-  public dafny.DafnySequence<? extends Screen.NavItem> NavItems()
+  public dafny.DafnySequence<? extends dafny.CodePoint> AddNav(SpecBuilder b)
   {
-    dafny.DafnySequence<? extends Screen.NavItem> nav = dafny.DafnySequence.<Screen.NavItem> empty(Screen.NavItem._typeDescriptor());
+    dafny.DafnySequence<? extends dafny.CodePoint> id = dafny.DafnySequence.<dafny.CodePoint> empty(dafny.TypeDescriptor.UNICODE_CHAR);
     if(true) {
       boolean _0_locked;
       _0_locked = !java.util.Objects.equals(this.sheet, Sheet.create_NoSheet());
-      nav = dafny.DafnySequence.<Screen.NavItem> of(Screen.NavItem._typeDescriptor(), Screen.NavItem.create(dafny.DafnySequence.asUnicodeString("Accounts"), (((this.page).is_Home()) || ((this.page).is_NewAccount())) || ((this.page).is_Detail()), !(_0_locked), __default.ShowHomeId()), Screen.NavItem.create(dafny.DafnySequence.asUnicodeString("Deals"), ((this.page).is_Deals()) || ((this.page).is_DealDetail()), !(_0_locked), __default.ShowDealsId()), Screen.NavItem.create(dafny.DafnySequence.asUnicodeString("Activity"), (this.page).is_Journal(), !(_0_locked), __default.ShowJournalId()), Screen.NavItem.create(dafny.DafnySequence.asUnicodeString("Bounds"), (this.page).is_Bounds(), !(_0_locked), __default.ShowBoundsId()));
+      dafny.DafnySequence<? extends dafny.CodePoint> _1_accounts;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out0;
+      _out0 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Accounts"), !(_0_locked), __default.ShowHomeId(), (((((this.page).is_Home()) || ((this.page).is_NewAccount())) || ((this.page).is_Detail())) ? (dafny.DafnySequence.asUnicodeString("primary")) : (dafny.DafnySequence.asUnicodeString("secondary"))));
+      _1_accounts = _out0;
+      dafny.DafnySequence<? extends dafny.CodePoint> _2_deals;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out1;
+      _out1 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Deals"), !(_0_locked), __default.ShowDealsId(), ((((this.page).is_Deals()) || ((this.page).is_DealDetail())) ? (dafny.DafnySequence.asUnicodeString("primary")) : (dafny.DafnySequence.asUnicodeString("secondary"))));
+      _2_deals = _out1;
+      dafny.DafnySequence<? extends dafny.CodePoint> _3_activity;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out2;
+      _out2 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Activity"), !(_0_locked), __default.ShowJournalId(), (((this.page).is_Journal()) ? (dafny.DafnySequence.asUnicodeString("primary")) : (dafny.DafnySequence.asUnicodeString("secondary"))));
+      _3_activity = _out2;
+      dafny.DafnySequence<? extends dafny.CodePoint> _4_bounds;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out3;
+      _out3 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Bounds"), !(_0_locked), __default.ShowBoundsId(), (((this.page).is_Bounds()) ? (dafny.DafnySequence.asUnicodeString("primary")) : (dafny.DafnySequence.asUnicodeString("secondary"))));
+      _4_bounds = _out3;
+      dafny.DafnySequence<? extends dafny.CodePoint> _5_help;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out4;
+      _out4 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Help"), !(_0_locked), __default.ShowHelpId(), (((this.page).is_Help()) ? (dafny.DafnySequence.asUnicodeString("primary")) : (dafny.DafnySequence.asUnicodeString("secondary"))));
+      _5_help = _out4;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out5;
+      _out5 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("nav"), Screen.__default.GridEl(java.math.BigInteger.valueOf(2L), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _1_accounts, _2_deals, _3_activity, _4_bounds, _5_help)));
+      id = _out5;
     }
-    return nav;
+    return id;
   }
-  public dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> Crumbs()
+  public dafny.DafnySequence<? extends dafny.CodePoint> CrumbText()
   {
-    dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> crumbs = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> empty(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR));
+    dafny.DafnySequence<? extends dafny.CodePoint> text = dafny.DafnySequence.<dafny.CodePoint> empty(dafny.TypeDescriptor.UNICODE_CHAR);
     if(true) {
       if ((this.page).is_Home()) {
-        crumbs = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Accounts"));
+        text = dafny.DafnySequence.asUnicodeString("Accounts");
       } else if ((this.page).is_NewAccount()) {
-        crumbs = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Accounts"), dafny.DafnySequence.asUnicodeString("New account"));
+        text = dafny.DafnySequence.asUnicodeString("Accounts  /  New account");
       } else if ((this.page).is_Detail()) {
-        crumbs = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Accounts"), dafny.DafnySequence.asUnicodeString("Account"));
+        text = dafny.DafnySequence.asUnicodeString("Accounts  /  Account");
       } else if ((this.page).is_Journal()) {
-        crumbs = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Activity"));
+        text = dafny.DafnySequence.asUnicodeString("Activity");
       } else if ((this.page).is_Deals()) {
-        crumbs = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Deals"));
+        text = dafny.DafnySequence.asUnicodeString("Deals");
       } else if ((this.page).is_DealDetail()) {
-        crumbs = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Deals"), (this).DealName(this.selectedDeal));
+        text = dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Deals  /  "), (this).DealName(this.selectedDeal));
+      } else if ((this.page).is_Bounds()) {
+        text = dafny.DafnySequence.asUnicodeString("Bounds");
       } else {
-        crumbs = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Bounds"));
+        text = dafny.DafnySequence.asUnicodeString("Help");
       }
     }
-    return crumbs;
+    return text;
   }
-  public dafny.DafnySequence<? extends Screen.Card> AccountCards()
+  public dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> AddAccountCards(SpecBuilder b)
   {
-    dafny.DafnySequence<? extends Screen.Card> cards = dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor());
+    dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> ids = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> empty(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR));
     if(true) {
       dafny.DafnySequence<? extends Bank.Account> _0_accounts;
       _0_accounts = (this.bank.model).dtor_accounts();
-      cards = dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor());
+      ids = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> empty(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR));
       java.math.BigInteger _1_i = java.math.BigInteger.ZERO;
       _1_i = java.math.BigInteger.ZERO;
       while ((_1_i).compareTo(java.math.BigInteger.valueOf((_0_accounts).length())) < 0) {
@@ -224,47 +259,62 @@ public class App {
         _2_account = ((Bank.Account)(java.lang.Object)((_0_accounts).select(dafny.Helpers.toInt((_1_i)))));
         java.math.BigInteger _3_tap = java.math.BigInteger.ZERO;
         _3_tap = (__default.SelectAccountBase()).add((_2_account).dtor_id());
+        dafny.DafnySequence<? extends dafny.CodePoint> _4_title;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out0;
+        _out0 = (b).AddText(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.<dafny.CodePoint>concatenate((_2_account).dtor_name(), dafny.DafnySequence.asUnicodeString("  #")), Format.__default.NatToString((_2_account).dtor_id())), dafny.DafnySequence.asUnicodeString("lead"));
+        _4_title = _out0;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _5_children;
+        _5_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _4_title);
         if (((_2_account).dtor_status()).is_Open()) {
-          java.math.BigInteger _4_used = java.math.BigInteger.ZERO;
-          _4_used = (_2_account).dtor_withdrawnToday();
-          java.math.BigInteger _5_cap = java.math.BigInteger.ZERO;
-          _5_cap = (_2_account).dtor_dailyLimit();
-          cards = dafny.DafnySequence.<Screen.Card>concatenate(cards, dafny.DafnySequence.<Screen.Card> of(Screen.Card._typeDescriptor(), Screen.Card.create(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.<dafny.CodePoint>concatenate((_2_account).dtor_name(), dafny.DafnySequence.asUnicodeString("  #")), Format.__default.NatToString((_2_account).dtor_id())), dafny.DafnySequence.<Screen.ScreenBadge> of(Screen.ScreenBadge._typeDescriptor(), Screen.ScreenBadge.create(dafny.DafnySequence.asUnicodeString("Open"), Screen.Tone.create_Positive())), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Balance "), Format.__default.NatToString((_2_account).dtor_balance())), dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Available "), Format.__default.NatToString(Bank.__default.Available(_2_account)))), dafny.DafnySequence.<Screen.ScreenProgress> of(Screen.ScreenProgress._typeDescriptor(), Screen.ScreenProgress.create(dafny.DafnySequence.asUnicodeString("Daily limit used"), _4_used, _5_cap)), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Open account"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _3_tap)))));
+          dafny.DafnySequence<? extends dafny.CodePoint> _6_badge;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out1;
+          _out1 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("badge"), Screen.__default.BadgeEl(dafny.DafnySequence.asUnicodeString("Open"), (this).ToneVariant(dafny.DafnySequence.asUnicodeString("positive"))));
+          _6_badge = _out1;
+          dafny.DafnySequence<? extends dafny.CodePoint> _7_balance;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out2;
+          _out2 = (b).AddText(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Balance "), Format.__default.NatToString((_2_account).dtor_balance())), dafny.DafnySequence.asUnicodeString("body"));
+          _7_balance = _out2;
+          dafny.DafnySequence<? extends dafny.CodePoint> _8_available;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out3;
+          _out3 = (b).AddText(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Available "), Format.__default.NatToString(Bank.__default.Available(_2_account))), dafny.DafnySequence.asUnicodeString("body"));
+          _8_available = _out3;
+          dafny.DafnySequence<? extends dafny.CodePoint> _9_progress;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out4;
+          _out4 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("prog"), Screen.__default.ProgressEl(dafny.DafnySequence.asUnicodeString("Daily limit used"), (_2_account).dtor_withdrawnToday(), (_2_account).dtor_dailyLimit()));
+          _9_progress = _out4;
+          dafny.DafnySequence<? extends dafny.CodePoint> _10_openBtn;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out5;
+          _out5 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Open account"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _3_tap, dafny.DafnySequence.asUnicodeString("primary"));
+          _10_openBtn = _out5;
+          _5_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_5_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _6_badge, _7_balance, _8_available, _9_progress, _10_openBtn));
         } else {
-          cards = dafny.DafnySequence.<Screen.Card>concatenate(cards, dafny.DafnySequence.<Screen.Card> of(Screen.Card._typeDescriptor(), Screen.Card.create(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.<dafny.CodePoint>concatenate((_2_account).dtor_name(), dafny.DafnySequence.asUnicodeString("  #")), Format.__default.NatToString((_2_account).dtor_id())), dafny.DafnySequence.<Screen.ScreenBadge> of(Screen.ScreenBadge._typeDescriptor(), Screen.ScreenBadge.create(dafny.DafnySequence.asUnicodeString("Closed"), Screen.Tone.create_Neutral())), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Closed")), dafny.DafnySequence.<Screen.ScreenProgress> empty(Screen.ScreenProgress._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("View account"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _3_tap)))));
+          dafny.DafnySequence<? extends dafny.CodePoint> _11_badge;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out6;
+          _out6 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("badge"), Screen.__default.BadgeEl(dafny.DafnySequence.asUnicodeString("Closed"), (this).ToneVariant(dafny.DafnySequence.asUnicodeString("neutral"))));
+          _11_badge = _out6;
+          dafny.DafnySequence<? extends dafny.CodePoint> _12_closed;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out7;
+          _out7 = (b).AddText(dafny.DafnySequence.asUnicodeString("Closed"), dafny.DafnySequence.asUnicodeString("body"));
+          _12_closed = _out7;
+          dafny.DafnySequence<? extends dafny.CodePoint> _13_viewBtn;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out8;
+          _out8 = (b).AddButton(dafny.DafnySequence.asUnicodeString("View account"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _3_tap, dafny.DafnySequence.asUnicodeString("secondary"));
+          _13_viewBtn = _out8;
+          _5_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_5_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _11_badge, _12_closed, _13_viewBtn));
         }
+        dafny.DafnySequence<? extends dafny.CodePoint> _14_card;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out9;
+        _out9 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.<dafny.CodePoint>concatenate((_2_account).dtor_name(), dafny.DafnySequence.asUnicodeString("  #")), Format.__default.NatToString((_2_account).dtor_id())), _5_children));
+        _14_card = _out9;
+        ids = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(ids, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _14_card));
         _1_i = (_1_i).add(java.math.BigInteger.ONE);
       }
     }
-    return cards;
+    return ids;
   }
-  public dafny.DafnySequence<? extends Screen.Card> DealCards()
+  public dafny.DafnySequence<? extends dafny.CodePoint> AddDealCard(SpecBuilder b, java.math.BigInteger id)
   {
-    dafny.DafnySequence<? extends Screen.Card> cards = dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor());
-    if(true) {
-      cards = dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor());
-      dafny.DafnySequence<? extends java.math.BigInteger> _0_ids;
-      _0_ids = dafny.DafnySequence.<java.math.BigInteger> of(dafny.TypeDescriptor.BIG_INTEGER, __default.DealHighYield(), __default.DealTravel(), __default.DealTerm(), __default.DealWelcome(), __default.DealLoyalty());
-      java.math.BigInteger _1_i = java.math.BigInteger.ZERO;
-      _1_i = java.math.BigInteger.ZERO;
-      while ((_1_i).compareTo(java.math.BigInteger.valueOf((_0_ids).length())) < 0) {
-        java.math.BigInteger _2_id = java.math.BigInteger.ZERO;
-        _2_id = ((java.math.BigInteger)(java.lang.Object)((_0_ids).select(dafny.Helpers.toInt((_1_i)))));
-        if ((this).DealVisible(_2_id)) {
-          Screen.Card _3_card;
-          Screen.Card _out0;
-          _out0 = (this).DealCard(_2_id);
-          _3_card = _out0;
-          cards = dafny.DafnySequence.<Screen.Card>concatenate(cards, dafny.DafnySequence.<Screen.Card> of(Screen.Card._typeDescriptor(), _3_card));
-        }
-        _1_i = (_1_i).add(java.math.BigInteger.ONE);
-      }
-    }
-    return cards;
-  }
-  public Screen.Card DealCard(java.math.BigInteger id)
-  {
-    Screen.Card card = Screen.Card.Default();
+    dafny.DafnySequence<? extends dafny.CodePoint> cardId = dafny.DafnySequence.<dafny.CodePoint> empty(dafny.TypeDescriptor.UNICODE_CHAR);
     if(true) {
       java.math.BigInteger _0_openTap = java.math.BigInteger.ZERO;
       _0_openTap = (__default.SelectDealBase()).add(id);
@@ -274,32 +324,161 @@ public class App {
       _2_watchTap = (__default.WatchDealBase()).add(id);
       boolean _3_canApply;
       _3_canApply = (((this).HasOpenAccount()) && (!((this).Applied(id)))) && (java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()));
-      dafny.DafnySequence<? extends Screen.ScreenBadge> _4_badges;
-      _4_badges = dafny.DafnySequence.<Screen.ScreenBadge> of(Screen.ScreenBadge._typeDescriptor(), Screen.ScreenBadge.create(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Bonus "), Format.__default.NatToString((this).DealBonus(id))), Screen.Tone.create_Warning()));
+      dafny.DafnySequence<? extends dafny.CodePoint> _4_title;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out0;
+      _out0 = (b).AddText((this).DealName(id), dafny.DafnySequence.asUnicodeString("lead"));
+      _4_title = _out0;
+      dafny.DafnySequence<? extends dafny.CodePoint> _5_bonus;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out1;
+      _out1 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("badge"), Screen.__default.BadgeEl(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Bonus "), Format.__default.NatToString((this).DealBonus(id))), (this).ToneVariant(dafny.DafnySequence.asUnicodeString("warning"))));
+      _5_bonus = _out1;
+      dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _6_children;
+      _6_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _4_title, _5_bonus);
       if ((this).Applied(id)) {
-        _4_badges = dafny.DafnySequence.<Screen.ScreenBadge>concatenate(_4_badges, dafny.DafnySequence.<Screen.ScreenBadge> of(Screen.ScreenBadge._typeDescriptor(), Screen.ScreenBadge.create(dafny.DafnySequence.asUnicodeString("Applied"), Screen.Tone.create_Positive())));
+        dafny.DafnySequence<? extends dafny.CodePoint> _7_appliedBadge;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out2;
+        _out2 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("badge"), Screen.__default.BadgeEl(dafny.DafnySequence.asUnicodeString("Applied"), (this).ToneVariant(dafny.DafnySequence.asUnicodeString("positive"))));
+        _7_appliedBadge = _out2;
+        _6_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _7_appliedBadge));
       }
       if (java.util.Objects.equals(id, __default.DealHighYield())) {
-        java.math.BigInteger _5_total = java.math.BigInteger.ZERO;
-        _5_total = Bank.__default.TotalBalance((this.bank.model).dtor_accounts());
-        java.math.BigInteger _6_shown = java.math.BigInteger.ZERO;
-        if ((_5_total).compareTo(java.math.BigInteger.valueOf(100L)) > 0) {
-          _6_shown = java.math.BigInteger.valueOf(100L);
+        java.math.BigInteger _8_total = java.math.BigInteger.ZERO;
+        _8_total = Bank.__default.TotalBalance((this.bank.model).dtor_accounts());
+        java.math.BigInteger _9_shown = java.math.BigInteger.ZERO;
+        if ((_8_total).compareTo(java.math.BigInteger.valueOf(100L)) > 0) {
+          _9_shown = java.math.BigInteger.valueOf(100L);
         } else {
-          _6_shown = _5_total;
+          _9_shown = _8_total;
         }
-        card = Screen.Card.create((this).DealName(id), dafny.DafnySequence.<Screen.ScreenBadge>concatenate(_4_badges, dafny.DafnySequence.<Screen.ScreenBadge> of(Screen.ScreenBadge._typeDescriptor(), Screen.ScreenBadge.create(dafny.DafnySequence.asUnicodeString("New"), Screen.Tone.create_Positive()))), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Unlocks after the bank total reaches 100.")), dafny.DafnySequence.<Screen.ScreenProgress> of(Screen.ScreenProgress._typeDescriptor(), Screen.ScreenProgress.create(dafny.DafnySequence.asUnicodeString("Toward unlock"), _6_shown, java.math.BigInteger.valueOf(100L))), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap), Screen.ScreenButton.create((((this).Applied(id)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _3_canApply, _1_applyTap)));
+        dafny.DafnySequence<? extends dafny.CodePoint> _10_extra;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out3;
+        _out3 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("badge"), Screen.__default.BadgeEl(dafny.DafnySequence.asUnicodeString("New"), (this).ToneVariant(dafny.DafnySequence.asUnicodeString("positive"))));
+        _10_extra = _out3;
+        dafny.DafnySequence<? extends dafny.CodePoint> _11_line;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out4;
+        _out4 = (b).AddText(dafny.DafnySequence.asUnicodeString("Unlocks after the bank total reaches 100."), dafny.DafnySequence.asUnicodeString("body"));
+        _11_line = _out4;
+        dafny.DafnySequence<? extends dafny.CodePoint> _12_progress;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out5;
+        _out5 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("prog"), Screen.__default.ProgressEl(dafny.DafnySequence.asUnicodeString("Toward unlock"), _9_shown, java.math.BigInteger.valueOf(100L)));
+        _12_progress = _out5;
+        dafny.DafnySequence<? extends dafny.CodePoint> _13_openBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out6;
+        _out6 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap, dafny.DafnySequence.asUnicodeString("secondary"));
+        _13_openBtn = _out6;
+        dafny.DafnySequence<? extends dafny.CodePoint> _14_applyBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out7;
+        _out7 = (b).AddButton((((this).Applied(id)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _3_canApply, _1_applyTap, dafny.DafnySequence.asUnicodeString("primary"));
+        _14_applyBtn = _out7;
+        _6_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _10_extra, _11_line, _12_progress, _13_openBtn, _14_applyBtn));
       } else if (java.util.Objects.equals(id, __default.DealTravel())) {
-        card = Screen.Card.create((this).DealName(id), dafny.DafnySequence.<Screen.ScreenBadge>concatenate(_4_badges, dafny.DafnySequence.<Screen.ScreenBadge> of(Screen.ScreenBadge._typeDescriptor(), Screen.ScreenBadge.create(dafny.DafnySequence.asUnicodeString("Limited"), Screen.Tone.create_Danger()))), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Watch the product clip, then apply.")), dafny.DafnySequence.<Screen.ScreenProgress> empty(Screen.ScreenProgress._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Watch"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _2_watchTap), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap), Screen.ScreenButton.create((((this).Applied(id)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _3_canApply, _1_applyTap)));
+        dafny.DafnySequence<? extends dafny.CodePoint> _15_extra;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out8;
+        _out8 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("badge"), Screen.__default.BadgeEl(dafny.DafnySequence.asUnicodeString("Limited"), (this).ToneVariant(dafny.DafnySequence.asUnicodeString("danger"))));
+        _15_extra = _out8;
+        dafny.DafnySequence<? extends dafny.CodePoint> _16_line;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out9;
+        _out9 = (b).AddText(dafny.DafnySequence.asUnicodeString("Watch the product clip, then apply."), dafny.DafnySequence.asUnicodeString("body"));
+        _16_line = _out9;
+        dafny.DafnySequence<? extends dafny.CodePoint> _17_watchBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out10;
+        _out10 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Watch"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _2_watchTap, dafny.DafnySequence.asUnicodeString("secondary"));
+        _17_watchBtn = _out10;
+        dafny.DafnySequence<? extends dafny.CodePoint> _18_openBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out11;
+        _out11 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap, dafny.DafnySequence.asUnicodeString("secondary"));
+        _18_openBtn = _out11;
+        dafny.DafnySequence<? extends dafny.CodePoint> _19_applyBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out12;
+        _out12 = (b).AddButton((((this).Applied(id)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _3_canApply, _1_applyTap, dafny.DafnySequence.asUnicodeString("primary"));
+        _19_applyBtn = _out12;
+        _6_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _15_extra, _16_line, _17_watchBtn, _18_openBtn, _19_applyBtn));
       } else if (java.util.Objects.equals(id, __default.DealTerm())) {
-        card = Screen.Card.create((this).DealName(id), _4_badges, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Current term "), Format.__default.NatToString(this.termMonths)), dafny.DafnySequence.asUnicodeString(" months."))), dafny.DafnySequence.<Screen.ScreenProgress> empty(Screen.ScreenProgress._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap), Screen.ScreenButton.create((((this).Applied(id)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _3_canApply, _1_applyTap)));
+        dafny.DafnySequence<? extends dafny.CodePoint> _20_line;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out13;
+        _out13 = (b).AddText(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Current term "), Format.__default.NatToString(this.termMonths)), dafny.DafnySequence.asUnicodeString(" months.")), dafny.DafnySequence.asUnicodeString("body"));
+        _20_line = _out13;
+        dafny.DafnySequence<? extends dafny.CodePoint> _21_openBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out14;
+        _out14 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap, dafny.DafnySequence.asUnicodeString("secondary"));
+        _21_openBtn = _out14;
+        dafny.DafnySequence<? extends dafny.CodePoint> _22_applyBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out15;
+        _out15 = (b).AddButton((((this).Applied(id)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _3_canApply, _1_applyTap, dafny.DafnySequence.asUnicodeString("primary"));
+        _22_applyBtn = _out15;
+        _6_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _20_line, _21_openBtn, _22_applyBtn));
       } else if (java.util.Objects.equals(id, __default.DealWelcome())) {
-        card = Screen.Card.create((this).DealName(id), dafny.DafnySequence.<Screen.ScreenBadge>concatenate(_4_badges, dafny.DafnySequence.<Screen.ScreenBadge> of(Screen.ScreenBadge._typeDescriptor(), Screen.ScreenBadge.create(dafny.DafnySequence.asUnicodeString("First account"), Screen.Tone.create_Neutral()))), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Listed only while the bank has no accounts.")), dafny.DafnySequence.<Screen.ScreenProgress> empty(Screen.ScreenProgress._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Apply"), false, _1_applyTap)));
+        dafny.DafnySequence<? extends dafny.CodePoint> _23_extra;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out16;
+        _out16 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("badge"), Screen.__default.BadgeEl(dafny.DafnySequence.asUnicodeString("First account"), (this).ToneVariant(dafny.DafnySequence.asUnicodeString("neutral"))));
+        _23_extra = _out16;
+        dafny.DafnySequence<? extends dafny.CodePoint> _24_line;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out17;
+        _out17 = (b).AddText(dafny.DafnySequence.asUnicodeString("Listed only while the bank has no accounts."), dafny.DafnySequence.asUnicodeString("body"));
+        _24_line = _out17;
+        dafny.DafnySequence<? extends dafny.CodePoint> _25_openBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out18;
+        _out18 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap, dafny.DafnySequence.asUnicodeString("secondary"));
+        _25_openBtn = _out18;
+        dafny.DafnySequence<? extends dafny.CodePoint> _26_applyBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out19;
+        _out19 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Apply"), false, _1_applyTap, dafny.DafnySequence.asUnicodeString("primary"));
+        _26_applyBtn = _out19;
+        _6_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _23_extra, _24_line, _25_openBtn, _26_applyBtn));
       } else {
-        card = Screen.Card.create((this).DealName(id), dafny.DafnySequence.<Screen.ScreenBadge>concatenate(_4_badges, dafny.DafnySequence.<Screen.ScreenBadge> of(Screen.ScreenBadge._typeDescriptor(), Screen.ScreenBadge.create(dafny.DafnySequence.asUnicodeString("Balance 50+"), Screen.Tone.create_Positive()))), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Listed only when the bank total is at least 50.")), dafny.DafnySequence.<Screen.ScreenProgress> of(Screen.ScreenProgress._typeDescriptor(), Screen.ScreenProgress.create(dafny.DafnySequence.asUnicodeString("Bank total"), (((Bank.__default.TotalBalance((this.bank.model).dtor_accounts())).compareTo(java.math.BigInteger.valueOf(50L)) > 0) ? (java.math.BigInteger.valueOf(50L)) : (Bank.__default.TotalBalance((this.bank.model).dtor_accounts()))), java.math.BigInteger.valueOf(50L))), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap), Screen.ScreenButton.create((((this).Applied(id)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _3_canApply, _1_applyTap)));
+        java.math.BigInteger _27_total = java.math.BigInteger.ZERO;
+        _27_total = Bank.__default.TotalBalance((this.bank.model).dtor_accounts());
+        dafny.DafnySequence<? extends dafny.CodePoint> _28_extra;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out20;
+        _out20 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("badge"), Screen.__default.BadgeEl(dafny.DafnySequence.asUnicodeString("Balance 50+"), (this).ToneVariant(dafny.DafnySequence.asUnicodeString("positive"))));
+        _28_extra = _out20;
+        dafny.DafnySequence<? extends dafny.CodePoint> _29_line;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out21;
+        _out21 = (b).AddText(dafny.DafnySequence.asUnicodeString("Listed only when the bank total is at least 50."), dafny.DafnySequence.asUnicodeString("body"));
+        _29_line = _out21;
+        dafny.DafnySequence<? extends dafny.CodePoint> _30_progress;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out22;
+        _out22 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("prog"), Screen.__default.ProgressEl(dafny.DafnySequence.asUnicodeString("Bank total"), (((_27_total).compareTo(java.math.BigInteger.valueOf(50L)) > 0) ? (java.math.BigInteger.valueOf(50L)) : (_27_total)), java.math.BigInteger.valueOf(50L)));
+        _30_progress = _out22;
+        dafny.DafnySequence<? extends dafny.CodePoint> _31_openBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out23;
+        _out23 = (b).AddButton(dafny.DafnySequence.asUnicodeString("Open deal"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), _0_openTap, dafny.DafnySequence.asUnicodeString("secondary"));
+        _31_openBtn = _out23;
+        dafny.DafnySequence<? extends dafny.CodePoint> _32_applyBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out24;
+        _out24 = (b).AddButton((((this).Applied(id)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _3_canApply, _1_applyTap, dafny.DafnySequence.asUnicodeString("primary"));
+        _32_applyBtn = _out24;
+        _6_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _28_extra, _29_line, _30_progress, _31_openBtn, _32_applyBtn));
+      }
+      dafny.DafnySequence<? extends dafny.CodePoint> _out25;
+      _out25 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl((this).DealName(id), _6_children));
+      cardId = _out25;
+    }
+    return cardId;
+  }
+  public dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> AddDealCards(SpecBuilder b)
+  {
+    dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> ids = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> empty(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR));
+    if(true) {
+      ids = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> empty(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR));
+      dafny.DafnySequence<? extends java.math.BigInteger> _0_idsToShow;
+      _0_idsToShow = dafny.DafnySequence.<java.math.BigInteger> of(dafny.TypeDescriptor.BIG_INTEGER, __default.DealHighYield(), __default.DealTravel(), __default.DealTerm(), __default.DealWelcome(), __default.DealLoyalty());
+      java.math.BigInteger _1_i = java.math.BigInteger.ZERO;
+      _1_i = java.math.BigInteger.ZERO;
+      while ((_1_i).compareTo(java.math.BigInteger.valueOf((_0_idsToShow).length())) < 0) {
+        java.math.BigInteger _2_id = java.math.BigInteger.ZERO;
+        _2_id = ((java.math.BigInteger)(java.lang.Object)((_0_idsToShow).select(dafny.Helpers.toInt((_1_i)))));
+        if ((this).DealVisible(_2_id)) {
+          dafny.DafnySequence<? extends dafny.CodePoint> _3_card;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out0;
+          _out0 = (this).AddDealCard(b, _2_id);
+          _3_card = _out0;
+          ids = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(ids, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _3_card));
+        }
+        _1_i = (_1_i).add(java.math.BigInteger.ONE);
       }
     }
-    return card;
+    return ids;
   }
   public dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> DetailLines()
   {
@@ -362,120 +541,456 @@ public class App {
     }
     return lines;
   }
-  public Screen.Section EmptySection(dafny.DafnySequence<? extends dafny.CodePoint> title, dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> lines)
+  public dafny.DafnySequence<? extends dafny.CodePoint> AddVideo(SpecBuilder b, dafny.DafnySequence<? extends dafny.CodePoint> poster, dafny.DafnySequence<? extends dafny.CodePoint> overlay)
   {
-    Screen.Section section = Screen.Section.Default();
+    dafny.DafnySequence<? extends dafny.CodePoint> id = dafny.DafnySequence.<dafny.CodePoint> empty(dafny.TypeDescriptor.UNICODE_CHAR);
     if(true) {
-      section = Screen.Section.create(title, lines, dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> empty(Screen.ScreenButton._typeDescriptor()), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor()));
+      dafny.DafnySequence<? extends dafny.CodePoint> _0_action;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out0;
+      _out0 = (b).AddButton(((this.videoPlaying) ? (dafny.DafnySequence.asUnicodeString("Pause")) : (dafny.DafnySequence.asUnicodeString("Play"))), true, ((this.videoPlaying) ? (__default.PauseVideoId()) : (__default.PlayVideoId())), dafny.DafnySequence.asUnicodeString("secondary"));
+      _0_action = _out0;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out1;
+      _out1 = (b).AddFresh(dafny.DafnySequence.asUnicodeString("video"), Screen.__default.VideoEl(poster, overlay, this.videoPlaying, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _0_action)));
+      id = _out1;
     }
-    return section;
+    return id;
   }
-  public Screen.ScreenDesc GetScreen()
+  public Screen.Spec GetScreen()
   {
-    Screen.ScreenDesc desc = Screen.ScreenDesc.Default();
+    Screen.Spec spec = Screen.Spec.Default();
     if(true) {
-      dafny.DafnySequence<? extends Screen.NavItem> _0_nav;
-      dafny.DafnySequence<? extends Screen.NavItem> _out0;
-      _out0 = (this).NavItems();
-      _0_nav = _out0;
-      dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _1_crumbs;
-      dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out1;
-      _out1 = (this).Crumbs();
-      _1_crumbs = _out1;
-      dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _2_header;
-      _2_header = (this).HeaderLines();
-      dafny.DafnySequence<? extends Screen.Section> _3_sections;
-      _3_sections = dafny.DafnySequence.<Screen.Section> empty(Screen.Section._typeDescriptor());
+      SpecBuilder _0_b;
+      SpecBuilder _nw0 = new SpecBuilder();
+      _nw0.__ctor();
+      _0_b = _nw0;
+      dafny.DafnySequence<? extends dafny.CodePoint> _1_title;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out0;
+      _out0 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("title"), Screen.__default.HeadingEl(dafny.DafnySequence.asUnicodeString("Proofed Bank"), dafny.DafnySequence.asUnicodeString("h1")));
+      _1_title = _out0;
+      dafny.DafnySequence<? extends dafny.CodePoint> _2_nav;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out1;
+      _out1 = (this).AddNav(_0_b);
+      _2_nav = _out1;
+      dafny.DafnySequence<? extends dafny.CodePoint> _3_crumbs;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out2;
+      _out2 = (this).CrumbText();
+      _3_crumbs = _out2;
+      dafny.DafnySequence<? extends dafny.CodePoint> _4_crumbId;
+      dafny.DafnySequence<? extends dafny.CodePoint> _out3;
+      _out3 = (_0_b).AddText(_3_crumbs, dafny.DafnySequence.asUnicodeString("caption"));
+      _4_crumbId = _out3;
+      dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _5_headerIds;
+      dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out4;
+      _out4 = (_0_b).AddTexts((this).HeaderLines(), dafny.DafnySequence.asUnicodeString("body"));
+      _5_headerIds = _out4;
+      dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _6_bodyIds;
+      _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> empty(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR));
       if ((this.page).is_Home()) {
-        dafny.DafnySequence<? extends Screen.Card> _4_cards;
-        dafny.DafnySequence<? extends Screen.Card> _out2;
-        _out2 = (this).AccountCards();
-        _4_cards = _out2;
-        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _5_accountLines;
-        if ((java.math.BigInteger.valueOf((_4_cards).length())).signum() == 0) {
-          _5_accountLines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("No accounts yet."));
-        } else {
-          _5_accountLines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> empty(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR));
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _7_cards;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out5;
+        _out5 = (this).AddAccountCards(_0_b);
+        _7_cards = _out5;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _8_lines;
+        _8_lines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> empty(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR));
+        if ((java.math.BigInteger.valueOf((_7_cards).length())).signum() == 0) {
+          _8_lines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("No accounts yet."));
         }
-        _3_sections = dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), Screen.Section.create(dafny.DafnySequence.asUnicodeString("Accounts"), _5_accountLines, _4_cards, dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("New account"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowNewAccountId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Undo"), (java.util.Objects.equals(this.sheet, Sheet.create_NoSheet())) && ((this.bank).CanUndo()), __default.UndoId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Next day"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.NextDayId())), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor())));
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _9_lineIds;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out6;
+        _out6 = (_0_b).AddTexts(_8_lines, dafny.DafnySequence.asUnicodeString("body"));
+        _9_lineIds = _out6;
+        dafny.DafnySequence<? extends dafny.CodePoint> _10_newBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out7;
+        _out7 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("New account"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowNewAccountId(), dafny.DafnySequence.asUnicodeString("primary"));
+        _10_newBtn = _out7;
+        dafny.DafnySequence<? extends dafny.CodePoint> _11_undoBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out8;
+        _out8 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Undo"), (java.util.Objects.equals(this.sheet, Sheet.create_NoSheet())) && ((this.bank).CanUndo()), __default.UndoId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _11_undoBtn = _out8;
+        dafny.DafnySequence<? extends dafny.CodePoint> _12_nextBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out9;
+        _out9 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Next day"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.NextDayId(), dafny.DafnySequence.asUnicodeString("primary"));
+        _12_nextBtn = _out9;
+        dafny.DafnySequence<? extends dafny.CodePoint> _13_section;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out10;
+        _out10 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Accounts"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_9_lineIds, _7_cards), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _10_newBtn, _11_undoBtn, _12_nextBtn))));
+        _13_section = _out10;
+        _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _13_section);
       } else if ((this.page).is_NewAccount()) {
-        _3_sections = dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), Screen.Section.create(dafny.DafnySequence.asUnicodeString("New account"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> empty(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR)), dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> of(Screen.ScreenField._typeDescriptor(), Screen.ScreenField.create(__default.NameFieldId(), dafny.DafnySequence.asUnicodeString("Account name"), this.nameText), Screen.ScreenField.create(__default.LimitFieldId(), dafny.DafnySequence.asUnicodeString("Daily limit"), this.limitText)), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Open account"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.SubmitOpenAccountId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Back"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowHomeId())), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor())));
+        dafny.DafnySequence<? extends dafny.CodePoint> _14_nameField;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out11;
+        _out11 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("in"), Screen.__default.InputEl(dafny.DafnySequence.asUnicodeString("Account name"), dafny.DafnySequence.asUnicodeString("name"), this.nameText, __default.NameFieldId()));
+        _14_nameField = _out11;
+        dafny.DafnySequence<? extends dafny.CodePoint> _15_limitField;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out12;
+        _out12 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("in"), Screen.__default.InputEl(dafny.DafnySequence.asUnicodeString("Daily limit"), dafny.DafnySequence.asUnicodeString("limit"), this.limitText, __default.LimitFieldId()));
+        _15_limitField = _out12;
+        dafny.DafnySequence<? extends dafny.CodePoint> _16_openBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out13;
+        _out13 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Open account"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.SubmitOpenAccountId(), dafny.DafnySequence.asUnicodeString("primary"));
+        _16_openBtn = _out13;
+        dafny.DafnySequence<? extends dafny.CodePoint> _17_backBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out14;
+        _out14 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Back"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowHomeId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _17_backBtn = _out14;
+        dafny.DafnySequence<? extends dafny.CodePoint> _18_section;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out15;
+        _out15 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("New account"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _14_nameField, _15_limitField, _16_openBtn, _17_backBtn)));
+        _18_section = _out15;
+        _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _18_section);
       } else if ((this.page).is_Detail()) {
-        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _6_detailLines;
-        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out3;
-        _out3 = (this).DetailLines();
-        _6_detailLines = _out3;
-        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _7_holdLines;
-        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out4;
-        _out4 = (this).HoldLines();
-        _7_holdLines = _out4;
-        boolean _8_open;
-        _8_open = ((this).AccountOpen()) && (java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()));
-        _3_sections = dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), Screen.Section.create(dafny.DafnySequence.asUnicodeString("Account"), _6_detailLines, dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> of(Screen.ScreenField._typeDescriptor(), Screen.ScreenField.create(__default.AmountFieldId(), dafny.DafnySequence.asUnicodeString("Amount"), this.amountText), Screen.ScreenField.create(__default.TargetFieldId(), dafny.DafnySequence.asUnicodeString("Target account id"), this.targetText), Screen.ScreenField.create(__default.HoldFieldId(), dafny.DafnySequence.asUnicodeString("Hold id"), this.holdText)), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Deposit"), _8_open, __default.DepositId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Withdraw"), _8_open, __default.WithdrawId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Place hold"), _8_open, __default.PlaceHoldId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Transfer"), _8_open, __default.TransferId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Capture"), _8_open, __default.CaptureHoldId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Release"), _8_open, __default.ReleaseHoldId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Close account"), _8_open, __default.CloseAccountId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Undo"), (java.util.Objects.equals(this.sheet, Sheet.create_NoSheet())) && ((this.bank).CanUndo()), __default.UndoId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Back"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowHomeId())), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor())));
-        if ((java.math.BigInteger.valueOf((_7_holdLines).length())).signum() == 1) {
-          Screen.Section _9_holdsSection;
-          Screen.Section _out5;
-          _out5 = (this).EmptySection(dafny.DafnySequence.asUnicodeString("Holds"), _7_holdLines);
-          _9_holdsSection = _out5;
-          _3_sections = dafny.DafnySequence.<Screen.Section>concatenate(_3_sections, dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), _9_holdsSection));
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _19_detailLines;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out16;
+        _out16 = (this).DetailLines();
+        _19_detailLines = _out16;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _20_holdLines;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out17;
+        _out17 = (this).HoldLines();
+        _20_holdLines = _out17;
+        boolean _21_open;
+        _21_open = ((this).AccountOpen()) && (java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()));
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _22_lineIds;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out18;
+        _out18 = (_0_b).AddTexts(_19_detailLines, dafny.DafnySequence.asUnicodeString("body"));
+        _22_lineIds = _out18;
+        dafny.DafnySequence<? extends dafny.CodePoint> _23_amount;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out19;
+        _out19 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("in"), Screen.__default.InputEl(dafny.DafnySequence.asUnicodeString("Amount"), dafny.DafnySequence.asUnicodeString("amount"), this.amountText, __default.AmountFieldId()));
+        _23_amount = _out19;
+        dafny.DafnySequence<? extends dafny.CodePoint> _24_target;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out20;
+        _out20 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("in"), Screen.__default.InputEl(dafny.DafnySequence.asUnicodeString("Target account id"), dafny.DafnySequence.asUnicodeString("target"), this.targetText, __default.TargetFieldId()));
+        _24_target = _out20;
+        dafny.DafnySequence<? extends dafny.CodePoint> _25_hold;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out21;
+        _out21 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("in"), Screen.__default.InputEl(dafny.DafnySequence.asUnicodeString("Hold id"), dafny.DafnySequence.asUnicodeString("hold"), this.holdText, __default.HoldFieldId()));
+        _25_hold = _out21;
+        dafny.DafnySequence<? extends dafny.CodePoint> _26_deposit;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out22;
+        _out22 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Deposit"), _21_open, __default.DepositId(), dafny.DafnySequence.asUnicodeString("primary"));
+        _26_deposit = _out22;
+        dafny.DafnySequence<? extends dafny.CodePoint> _27_withdraw;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out23;
+        _out23 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Withdraw"), _21_open, __default.WithdrawId(), dafny.DafnySequence.asUnicodeString("primary"));
+        _27_withdraw = _out23;
+        dafny.DafnySequence<? extends dafny.CodePoint> _28_place;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out24;
+        _out24 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Place hold"), _21_open, __default.PlaceHoldId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _28_place = _out24;
+        dafny.DafnySequence<? extends dafny.CodePoint> _29_transfer;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out25;
+        _out25 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Transfer"), _21_open, __default.TransferId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _29_transfer = _out25;
+        dafny.DafnySequence<? extends dafny.CodePoint> _30_capture;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out26;
+        _out26 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Capture"), _21_open, __default.CaptureHoldId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _30_capture = _out26;
+        dafny.DafnySequence<? extends dafny.CodePoint> _31_release;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out27;
+        _out27 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Release"), _21_open, __default.ReleaseHoldId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _31_release = _out27;
+        dafny.DafnySequence<? extends dafny.CodePoint> _32_close;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out28;
+        _out28 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Close account"), _21_open, __default.CloseAccountId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _32_close = _out28;
+        dafny.DafnySequence<? extends dafny.CodePoint> _33_undo;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out29;
+        _out29 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Undo"), (java.util.Objects.equals(this.sheet, Sheet.create_NoSheet())) && ((this.bank).CanUndo()), __default.UndoId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _33_undo = _out29;
+        dafny.DafnySequence<? extends dafny.CodePoint> _34_back;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out30;
+        _out30 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Back"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowHomeId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _34_back = _out30;
+        dafny.DafnySequence<? extends dafny.CodePoint> _35_section;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out31;
+        _out31 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Account"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_22_lineIds, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _23_amount, _24_target, _25_hold, _26_deposit, _27_withdraw, _28_place, _29_transfer, _30_capture, _31_release, _32_close, _33_undo, _34_back))));
+        _35_section = _out31;
+        _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _35_section);
+        if ((java.math.BigInteger.valueOf((_20_holdLines).length())).signum() == 1) {
+          dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _36_holdIds;
+          dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out32;
+          _out32 = (_0_b).AddTexts(_20_holdLines, dafny.DafnySequence.asUnicodeString("body"));
+          _36_holdIds = _out32;
+          dafny.DafnySequence<? extends dafny.CodePoint> _37_holds;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out33;
+          _out33 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Holds"), _36_holdIds));
+          _37_holds = _out33;
+          _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_bodyIds, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _37_holds));
         }
       } else if ((this.page).is_Journal()) {
-        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _10_journalLines;
-        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out6;
-        _out6 = (this).JournalLines();
-        _10_journalLines = _out6;
-        _3_sections = dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), Screen.Section.create(dafny.DafnySequence.asUnicodeString("Journal"), _10_journalLines, dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Back"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowHomeId())), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor())));
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _38_journalLines;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out34;
+        _out34 = (this).JournalLines();
+        _38_journalLines = _out34;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _39_lineIds;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out35;
+        _out35 = (_0_b).AddTexts(_38_journalLines, dafny.DafnySequence.asUnicodeString("body"));
+        _39_lineIds = _out35;
+        dafny.DafnySequence<? extends dafny.CodePoint> _40_back;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out36;
+        _out36 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Back"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowHomeId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _40_back = _out36;
+        dafny.DafnySequence<? extends dafny.CodePoint> _41_section;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out37;
+        _out37 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Journal"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_39_lineIds, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _40_back))));
+        _41_section = _out37;
+        _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _41_section);
       } else if ((this.page).is_Deals()) {
-        dafny.DafnySequence<? extends Screen.Card> _11_dealCards;
-        dafny.DafnySequence<? extends Screen.Card> _out7;
-        _out7 = (this).DealCards();
-        _11_dealCards = _out7;
-        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _12_listingLines;
-        if ((java.math.BigInteger.valueOf((_11_dealCards).length())).signum() == 0) {
-          _12_listingLines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("No deals match this bonus filter."));
+        dafny.DafnySequence<? extends dafny.CodePoint> _42_filterLine;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out38;
+        _out38 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("Hide deals whose bonus is below this value."), dafny.DafnySequence.asUnicodeString("body"));
+        _42_filterLine = _out38;
+        dafny.DafnySequence<? extends dafny.CodePoint> _43_slider;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out39;
+        _out39 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("sld"), Screen.__default.SliderEl(dafny.DafnySequence.asUnicodeString("Minimum bonus"), this.bonusMin, java.math.BigInteger.ZERO, java.math.BigInteger.valueOf(50L), __default.BonusSliderId()));
+        _43_slider = _out39;
+        dafny.DafnySequence<? extends dafny.CodePoint> _44_filter;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out40;
+        _out40 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Bonus filter"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _42_filterLine, _43_slider)));
+        _44_filter = _out40;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _45_dealCards;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out41;
+        _out41 = (this).AddDealCards(_0_b);
+        _45_dealCards = _out41;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _46_listingLines;
+        if ((java.math.BigInteger.valueOf((_45_dealCards).length())).signum() == 0) {
+          _46_listingLines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("No deals match this bonus filter."));
         } else {
-          _12_listingLines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Each listing can show badges, progress, and different actions."));
+          _46_listingLines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Each listing can show badges, progress, and different actions."));
         }
-        _3_sections = dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), Screen.Section.create(dafny.DafnySequence.asUnicodeString("Bonus filter"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Hide deals whose bonus is below this value.")), dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> of(Screen.ScreenSlider._typeDescriptor(), Screen.ScreenSlider.create(__default.BonusSliderId(), dafny.DafnySequence.asUnicodeString("Minimum bonus"), this.bonusMin, java.math.BigInteger.ZERO, java.math.BigInteger.valueOf(50L))), dafny.DafnySequence.<Screen.ScreenButton> empty(Screen.ScreenButton._typeDescriptor()), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor())), Screen.Section.create(dafny.DafnySequence.asUnicodeString("Deal listings"), _12_listingLines, _11_dealCards, dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> empty(Screen.ScreenButton._typeDescriptor()), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor())));
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _47_listingLineIds;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out42;
+        _out42 = (_0_b).AddTexts(_46_listingLines, dafny.DafnySequence.asUnicodeString("body"));
+        _47_listingLineIds = _out42;
+        dafny.DafnySequence<? extends dafny.CodePoint> _48_listings;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out43;
+        _out43 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Deal listings"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_47_listingLineIds, _45_dealCards)));
+        _48_listings = _out43;
+        _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _44_filter, _48_listings);
         if (!((this).HasOpenAccount())) {
-          Screen.Section _13_eligibility;
-          Screen.Section _out8;
-          _out8 = (this).EmptySection(dafny.DafnySequence.asUnicodeString("Eligibility"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Open an account before you can apply for a deal.")));
-          _13_eligibility = _out8;
-          _3_sections = dafny.DafnySequence.<Screen.Section>concatenate(_3_sections, dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), _13_eligibility));
+          dafny.DafnySequence<? extends dafny.CodePoint> _49_eligLine;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out44;
+          _out44 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("Open an account before you can apply for a deal."), dafny.DafnySequence.asUnicodeString("body"));
+          _49_eligLine = _out44;
+          dafny.DafnySequence<? extends dafny.CodePoint> _50_eligibility;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out45;
+          _out45 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Eligibility"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _49_eligLine)));
+          _50_eligibility = _out45;
+          _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_bodyIds, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _50_eligibility));
         }
       } else if ((this.page).is_DealDetail()) {
-        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _14_dealLines;
-        _14_dealLines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), (this).DealName(this.selectedDeal), dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Bonus "), Format.__default.NatToString((this).DealBonus(this.selectedDeal))), (((this).Applied(this.selectedDeal)) ? (dafny.DafnySequence.asUnicodeString("You already applied.")) : (dafny.DafnySequence.asUnicodeString("Not applied yet."))));
-        boolean _15_canApply;
-        _15_canApply = (((this).HasOpenAccount()) && (!((this).Applied(this.selectedDeal)))) && (java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()));
-        _3_sections = dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), Screen.Section.create(dafny.DafnySequence.asUnicodeString("Deal"), _14_dealLines, dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create((((this).Applied(this.selectedDeal)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _15_canApply, (__default.ApplyDealBase()).add(this.selectedDeal)), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Back"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowDealsId())), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor())));
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _51_dealLines;
+        _51_dealLines = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), (this).DealName(this.selectedDeal), dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Bonus "), Format.__default.NatToString((this).DealBonus(this.selectedDeal))), (((this).Applied(this.selectedDeal)) ? (dafny.DafnySequence.asUnicodeString("You already applied.")) : (dafny.DafnySequence.asUnicodeString("Not applied yet."))));
+        boolean _52_canApply;
+        _52_canApply = (((this).HasOpenAccount()) && (!((this).Applied(this.selectedDeal)))) && (java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()));
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _53_lineIds;
+        dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _out46;
+        _out46 = (_0_b).AddTexts(_51_dealLines, dafny.DafnySequence.asUnicodeString("body"));
+        _53_lineIds = _out46;
+        dafny.DafnySequence<? extends dafny.CodePoint> _54_apply;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out47;
+        _out47 = (_0_b).AddButton((((this).Applied(this.selectedDeal)) ? (dafny.DafnySequence.asUnicodeString("Applied")) : (dafny.DafnySequence.asUnicodeString("Apply"))), _52_canApply, (__default.ApplyDealBase()).add(this.selectedDeal), dafny.DafnySequence.asUnicodeString("primary"));
+        _54_apply = _out47;
+        dafny.DafnySequence<? extends dafny.CodePoint> _55_back;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out48;
+        _out48 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Back"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowDealsId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _55_back = _out48;
+        dafny.DafnySequence<? extends dafny.CodePoint> _56_section;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out49;
+        _out49 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Deal"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_53_lineIds, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _54_apply, _55_back))));
+        _56_section = _out49;
+        _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _56_section);
         if ((java.util.Objects.equals(this.selectedDeal, __default.DealTravel())) || (java.util.Objects.equals(this.selectedDeal, __default.DealHighYield()))) {
-          _3_sections = dafny.DafnySequence.<Screen.Section>concatenate(_3_sections, dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), Screen.Section.create(dafny.DafnySequence.asUnicodeString("Product clip"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("The core names the poster, overlay text, and play state. It does not name video pixels.")), dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> empty(Screen.ScreenButton._typeDescriptor()), dafny.DafnySequence.<Screen.VideoRegion> of(Screen.VideoRegion._typeDescriptor(), Screen.VideoRegion.create(dafny.DafnySequence.<dafny.CodePoint>concatenate((this).DealName(this.selectedDeal), dafny.DafnySequence.asUnicodeString(" poster")), ((this.videoPlaying) ? (dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Playing  ·  "), (this).DealName(this.selectedDeal))) : (dafny.DafnySequence.asUnicodeString("Paused  ·  tap Play"))), this.videoPlaying, __default.PlayVideoId(), __default.PauseVideoId())))));
+          dafny.DafnySequence<? extends dafny.CodePoint> _57_clipLine;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out50;
+          _out50 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("The core names the poster, overlay text, and play state. It does not name video pixels."), dafny.DafnySequence.asUnicodeString("muted"));
+          _57_clipLine = _out50;
+          dafny.DafnySequence<? extends dafny.CodePoint> _58_video;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out51;
+          _out51 = (this).AddVideo(_0_b, dafny.DafnySequence.<dafny.CodePoint>concatenate((this).DealName(this.selectedDeal), dafny.DafnySequence.asUnicodeString(" poster")), ((this.videoPlaying) ? (dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Playing  ·  "), (this).DealName(this.selectedDeal))) : (dafny.DafnySequence.asUnicodeString("Paused  ·  tap Play"))));
+          _58_video = _out51;
+          dafny.DafnySequence<? extends dafny.CodePoint> _59_clip;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out52;
+          _out52 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Product clip"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _57_clipLine, _58_video)));
+          _59_clip = _out52;
+          _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_bodyIds, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _59_clip));
         }
         if (java.util.Objects.equals(this.selectedDeal, __default.DealTerm())) {
-          _3_sections = dafny.DafnySequence.<Screen.Section>concatenate(_3_sections, dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), Screen.Section.create(dafny.DafnySequence.asUnicodeString("Term"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("The slider value lives in the Dafny core.")), dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> of(Screen.ScreenSlider._typeDescriptor(), Screen.ScreenSlider.create(__default.TermSliderId(), dafny.DafnySequence.asUnicodeString("Term in months"), this.termMonths, java.math.BigInteger.valueOf(6L), java.math.BigInteger.valueOf(60L))), dafny.DafnySequence.<Screen.ScreenButton> empty(Screen.ScreenButton._typeDescriptor()), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor()))));
+          dafny.DafnySequence<? extends dafny.CodePoint> _60_termLine;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out53;
+          _out53 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("The slider value lives in the Dafny core."), dafny.DafnySequence.asUnicodeString("body"));
+          _60_termLine = _out53;
+          dafny.DafnySequence<? extends dafny.CodePoint> _61_termSlider;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out54;
+          _out54 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("sld"), Screen.__default.SliderEl(dafny.DafnySequence.asUnicodeString("Term in months"), this.termMonths, java.math.BigInteger.valueOf(6L), java.math.BigInteger.valueOf(60L), __default.TermSliderId()));
+          _61_termSlider = _out54;
+          dafny.DafnySequence<? extends dafny.CodePoint> _62_term;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out55;
+          _out55 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Term"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _60_termLine, _61_termSlider)));
+          _62_term = _out55;
+          _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_bodyIds, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _62_term));
         }
         if ((this).Applied(this.selectedDeal)) {
-          Screen.Section _16_appliedSection;
-          Screen.Section _out9;
-          _out9 = (this).EmptySection(dafny.DafnySequence.asUnicodeString("Application"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("This deal stays marked applied until you leave the demo.")));
-          _16_appliedSection = _out9;
-          _3_sections = dafny.DafnySequence.<Screen.Section>concatenate(_3_sections, dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), _16_appliedSection));
+          dafny.DafnySequence<? extends dafny.CodePoint> _63_appliedLine;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out56;
+          _out56 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("This deal stays marked applied until you leave the demo."), dafny.DafnySequence.asUnicodeString("body"));
+          _63_appliedLine = _out56;
+          dafny.DafnySequence<? extends dafny.CodePoint> _64_appliedSection;
+          dafny.DafnySequence<? extends dafny.CodePoint> _out57;
+          _out57 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Application"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _63_appliedLine)));
+          _64_appliedSection = _out57;
+          _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_6_bodyIds, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _64_appliedSection));
         }
+      } else if ((this.page).is_Bounds()) {
+        dafny.DafnySequence<? extends dafny.CodePoint> _65_canLine;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out58;
+        _out58 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("Title, nav, crumbs, sections, cards, badges, progress, fields, sliders, buttons, overlays, and a video region."), dafny.DafnySequence.asUnicodeString("body"));
+        _65_canLine = _out58;
+        dafny.DafnySequence<? extends dafny.CodePoint> _66_decideLine;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out59;
+        _out59 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("The core decides which of those appear."), dafny.DafnySequence.asUnicodeString("body"));
+        _66_decideLine = _out59;
+        dafny.DafnySequence<? extends dafny.CodePoint> _67_sample;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out60;
+        _out60 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("sld"), Screen.__default.SliderEl(dafny.DafnySequence.asUnicodeString("Sample term"), this.termMonths, java.math.BigInteger.valueOf(6L), java.math.BigInteger.valueOf(60L), __default.TermSliderId()));
+        _67_sample = _out60;
+        dafny.DafnySequence<? extends dafny.CodePoint> _68_overlayBtn;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out61;
+        _out61 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Show overlay"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.OpenBoundsSheetId(), dafny.DafnySequence.asUnicodeString("primary"));
+        _68_overlayBtn = _out61;
+        dafny.DafnySequence<? extends dafny.CodePoint> _69_video;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out62;
+        _out62 = (this).AddVideo(_0_b, dafny.DafnySequence.asUnicodeString("Bounds poster"), ((this.videoPlaying) ? (dafny.DafnySequence.asUnicodeString("Playing  ·  frames are not in the description")) : (dafny.DafnySequence.asUnicodeString("Paused  ·  poster and overlay text only"))));
+        _69_video = _out62;
+        dafny.DafnySequence<? extends dafny.CodePoint> _70_can;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out63;
+        _out63 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("What the description can say"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _65_canLine, _66_decideLine, _67_sample, _68_overlayBtn, _69_video)));
+        _70_can = _out63;
+        dafny.DafnySequence<? extends dafny.CodePoint> _71_stop1;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out64;
+        _out64 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("Continuous drag is sampled into a slider value. The gesture path is not described."), dafny.DafnySequence.asUnicodeString("body"));
+        _71_stop1 = _out64;
+        dafny.DafnySequence<? extends dafny.CodePoint> _72_stop2;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out65;
+        _out65 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("Animation frames, custom drawing, and video frames are not named."), dafny.DafnySequence.asUnicodeString("body"));
+        _72_stop2 = _out65;
+        dafny.DafnySequence<? extends dafny.CodePoint> _73_stop3;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out66;
+        _out66 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("Accessibility beyond the captions in this description is left to the renderer and the OS."), dafny.DafnySequence.asUnicodeString("body"));
+        _73_stop3 = _out66;
+        dafny.DafnySequence<? extends dafny.CodePoint> _74_stop;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out67;
+        _out67 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Where the description stops"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _71_stop1, _72_stop2, _73_stop3)));
+        _74_stop = _out67;
+        _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _70_can, _74_stop);
       } else {
-        _3_sections = dafny.DafnySequence.<Screen.Section> of(Screen.Section._typeDescriptor(), Screen.Section.create(dafny.DafnySequence.asUnicodeString("What the description can say"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Title, nav, crumbs, sections, cards, badges, progress, fields, sliders, buttons, overlays, and a video region."), dafny.DafnySequence.asUnicodeString("The core decides which of those appear.")), dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> of(Screen.ScreenSlider._typeDescriptor(), Screen.ScreenSlider.create(__default.TermSliderId(), dafny.DafnySequence.asUnicodeString("Sample term"), this.termMonths, java.math.BigInteger.valueOf(6L), java.math.BigInteger.valueOf(60L))), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Show overlay"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.OpenBoundsSheetId())), dafny.DafnySequence.<Screen.VideoRegion> of(Screen.VideoRegion._typeDescriptor(), Screen.VideoRegion.create(dafny.DafnySequence.asUnicodeString("Bounds poster"), ((this.videoPlaying) ? (dafny.DafnySequence.asUnicodeString("Playing  ·  frames are not in the description")) : (dafny.DafnySequence.asUnicodeString("Paused  ·  poster and overlay text only"))), this.videoPlaying, __default.PlayVideoId(), __default.PauseVideoId()))), Screen.Section.create(dafny.DafnySequence.asUnicodeString("Where the description stops"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("Continuous drag is sampled into a slider value. The gesture path is not described."), dafny.DafnySequence.asUnicodeString("Animation frames, custom drawing, and video frames are not named."), dafny.DafnySequence.asUnicodeString("Accessibility beyond the captions in this description is left to the renderer and the OS.")), dafny.DafnySequence.<Screen.Card> empty(Screen.Card._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> empty(Screen.ScreenButton._typeDescriptor()), dafny.DafnySequence.<Screen.VideoRegion> empty(Screen.VideoRegion._typeDescriptor())));
+        dafny.DafnySequence<? extends dafny.CodePoint> _75_alert;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out68;
+        _out68 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("alert"), Screen.__default.AlertEl(dafny.DafnySequence.asUnicodeString("New layout, same client"), dafny.DafnySequence.asUnicodeString("This Help page is json-render JSON from Dafny. The Compose client did not change."), dafny.DafnySequence.asUnicodeString("info")));
+        _75_alert = _out68;
+        dafny.DafnySequence<? extends dafny.CodePoint> _76_intro;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out69;
+        _out69 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("A two-column grid of topic cards is a new arrangement of catalog components."), dafny.DafnySequence.asUnicodeString("body"));
+        _76_intro = _out69;
+        dafny.DafnySequence<? extends dafny.CodePoint> _77_sep;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out70;
+        _out70 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("sep"), Screen.__default.SeparatorEl());
+        _77_sep = _out70;
+        dafny.DafnySequence<? extends dafny.CodePoint> _78_accountsTitle;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out71;
+        _out71 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("Open accounts, deposit, withdraw, hold, and transfer."), dafny.DafnySequence.asUnicodeString("body"));
+        _78_accountsTitle = _out71;
+        dafny.DafnySequence<? extends dafny.CodePoint> _79_accountsCard;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out72;
+        _out72 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Accounts"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _78_accountsTitle)));
+        _79_accountsCard = _out72;
+        dafny.DafnySequence<? extends dafny.CodePoint> _80_dealsTitle;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out73;
+        _out73 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("Mixed listings, a bonus slider, video, and an apply sheet."), dafny.DafnySequence.asUnicodeString("body"));
+        _80_dealsTitle = _out73;
+        dafny.DafnySequence<? extends dafny.CodePoint> _81_dealsCard;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out74;
+        _out74 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Deals"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _80_dealsTitle)));
+        _81_dealsCard = _out74;
+        dafny.DafnySequence<? extends dafny.CodePoint> _82_proofsTitle;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out75;
+        _out75 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("Dafny emits the JSON. The client only draws it and sends events back."), dafny.DafnySequence.asUnicodeString("body"));
+        _82_proofsTitle = _out75;
+        dafny.DafnySequence<? extends dafny.CodePoint> _83_proofsCard;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out76;
+        _out76 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("card"), Screen.__default.CardEl(dafny.DafnySequence.asUnicodeString("Proofs"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _82_proofsTitle)));
+        _83_proofsCard = _out76;
+        dafny.DafnySequence<? extends dafny.CodePoint> _84_grid;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out77;
+        _out77 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("grid"), Screen.__default.GridEl(java.math.BigInteger.valueOf(2L), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _79_accountsCard, _81_dealsCard, _83_proofsCard)));
+        _84_grid = _out77;
+        dafny.DafnySequence<? extends dafny.CodePoint> _85_back;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out78;
+        _out78 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Back"), java.util.Objects.equals(this.sheet, Sheet.create_NoSheet()), __default.ShowHomeId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _85_back = _out78;
+        _6_bodyIds = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _75_alert, _76_intro, _77_sep, _84_grid, _85_back);
       }
-      dafny.DafnySequence<? extends Screen.Overlay> _17_overlay;
-      _17_overlay = dafny.DafnySequence.<Screen.Overlay> empty(Screen.Overlay._typeDescriptor());
+      dafny.DafnySequence<? extends dafny.DafnySequence<? extends dafny.CodePoint>> _86_children;
+      _86_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _1_title, _2_nav, _4_crumbId), _5_headerIds), _6_bodyIds);
       if ((this.sheet).is_ApplySheet()) {
-        _17_overlay = dafny.DafnySequence.<Screen.Overlay> of(Screen.Overlay._typeDescriptor(), Screen.Overlay.create(dafny.DafnySequence.asUnicodeString("Confirm application"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Apply for "), (this).DealName(this.selectedDeal)), dafny.DafnySequence.asUnicodeString("?")), dafny.DafnySequence.asUnicodeString("This sheet sits on top of the deal. The core owns whether it is open.")), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Confirm"), true, __default.ConfirmApplyId()), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Cancel"), true, __default.CancelSheetId()))));
+        dafny.DafnySequence<? extends dafny.CodePoint> _87_line1;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out79;
+        _out79 = (_0_b).AddText(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.<dafny.CodePoint>concatenate(dafny.DafnySequence.asUnicodeString("Apply for "), (this).DealName(this.selectedDeal)), dafny.DafnySequence.asUnicodeString("?")), dafny.DafnySequence.asUnicodeString("body"));
+        _87_line1 = _out79;
+        dafny.DafnySequence<? extends dafny.CodePoint> _88_line2;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out80;
+        _out80 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("This sheet sits on top of the deal. The core owns whether it is open."), dafny.DafnySequence.asUnicodeString("body"));
+        _88_line2 = _out80;
+        dafny.DafnySequence<? extends dafny.CodePoint> _89_confirm;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out81;
+        _out81 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Confirm"), true, __default.ConfirmApplyId(), dafny.DafnySequence.asUnicodeString("primary"));
+        _89_confirm = _out81;
+        dafny.DafnySequence<? extends dafny.CodePoint> _90_cancel;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out82;
+        _out82 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Cancel"), true, __default.CancelSheetId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _90_cancel = _out82;
+        dafny.DafnySequence<? extends dafny.CodePoint> _91_drawer;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out83;
+        _out83 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("drawer"), Screen.__default.DrawerEl(dafny.DafnySequence.asUnicodeString("Confirm application"), dafny.DafnySequence.asUnicodeString("Confirm this deal application."), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _87_line1, _88_line2, _89_confirm, _90_cancel)));
+        _91_drawer = _out83;
+        _86_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_86_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _91_drawer));
       } else if ((this.sheet).is_BoundsSheet()) {
-        _17_overlay = dafny.DafnySequence.<Screen.Overlay> of(Screen.Overlay._typeDescriptor(), Screen.Overlay.create(dafny.DafnySequence.asUnicodeString("Overlay sample"), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), dafny.DafnySequence.asUnicodeString("This sheet is part of the screen description."), dafny.DafnySequence.asUnicodeString("A swipe to dismiss it would be a renderer gesture, not a described control.")), dafny.DafnySequence.<Screen.ScreenField> empty(Screen.ScreenField._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenSlider> empty(Screen.ScreenSlider._typeDescriptor()), dafny.DafnySequence.<Screen.ScreenButton> of(Screen.ScreenButton._typeDescriptor(), Screen.ScreenButton.create(dafny.DafnySequence.asUnicodeString("Close"), true, __default.CancelSheetId()))));
+        dafny.DafnySequence<? extends dafny.CodePoint> _92_line1;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out84;
+        _out84 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("This sheet is part of the screen description."), dafny.DafnySequence.asUnicodeString("body"));
+        _92_line1 = _out84;
+        dafny.DafnySequence<? extends dafny.CodePoint> _93_line2;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out85;
+        _out85 = (_0_b).AddText(dafny.DafnySequence.asUnicodeString("A swipe to dismiss it would be a renderer gesture, not a described control."), dafny.DafnySequence.asUnicodeString("body"));
+        _93_line2 = _out85;
+        dafny.DafnySequence<? extends dafny.CodePoint> _94_close;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out86;
+        _out86 = (_0_b).AddButton(dafny.DafnySequence.asUnicodeString("Close"), true, __default.CancelSheetId(), dafny.DafnySequence.asUnicodeString("secondary"));
+        _94_close = _out86;
+        dafny.DafnySequence<? extends dafny.CodePoint> _95_drawer;
+        dafny.DafnySequence<? extends dafny.CodePoint> _out87;
+        _out87 = (_0_b).AddFresh(dafny.DafnySequence.asUnicodeString("drawer"), Screen.__default.DrawerEl(dafny.DafnySequence.asUnicodeString("Overlay sample"), dafny.DafnySequence.asUnicodeString("Sample overlay from the core."), dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _92_line1, _93_line2, _94_close)));
+        _95_drawer = _out87;
+        _86_children = dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>>concatenate(_86_children, dafny.DafnySequence.<dafny.DafnySequence<? extends dafny.CodePoint>> of(dafny.DafnySequence.<dafny.CodePoint>_typeDescriptor(dafny.TypeDescriptor.UNICODE_CHAR), _95_drawer));
       }
-      desc = Screen.ScreenDesc.create(dafny.DafnySequence.asUnicodeString("Proofed Bank"), _0_nav, _1_crumbs, _2_header, _3_sections, _17_overlay);
+      dafny.DafnySequence<? extends dafny.CodePoint> _96_pageId;
+      _96_pageId = dafny.DafnySequence.asUnicodeString("page");
+      (_0_b).Add(_96_pageId, Screen.__default.StackEl(_86_children));
+      spec = Screen.Spec.create(_96_pageId, _0_b.elements);
     }
-    return desc;
+    return spec;
+  }
+  public dafny.DafnySequence<? extends dafny.CodePoint> GetScreenJson()
+  {
+    dafny.DafnySequence<? extends dafny.CodePoint> json = dafny.DafnySequence.<dafny.CodePoint> empty(dafny.TypeDescriptor.UNICODE_CHAR);
+    if(true) {
+      Screen.Spec _0_spec;
+      Screen.Spec _out0;
+      _out0 = (this).GetScreen();
+      _0_spec = _out0;
+      json = Screen.__default.SerializeSpec(_0_spec);
+    }
+    return json;
   }
   public java.math.BigInteger FindButton(dafny.DafnySequence<? extends Screen.ScreenButton> buttons, java.math.BigInteger tapId)
   {
@@ -485,7 +1000,7 @@ public class App {
       java.math.BigInteger _0_i = java.math.BigInteger.ZERO;
       _0_i = java.math.BigInteger.ZERO;
       while ((_0_i).compareTo(java.math.BigInteger.valueOf((buttons).length())) < 0) {
-        if ((java.util.Objects.equals((((Screen.ScreenButton)(java.lang.Object)((buttons).select(dafny.Helpers.toInt((_0_i)))))).dtor_tapId(), tapId)) && ((index).signum() == -1)) {
+        if (((java.util.Objects.equals((((Screen.ScreenButton)(java.lang.Object)((buttons).select(dafny.Helpers.toInt((_0_i)))))).dtor_tapId(), tapId)) && ((((Screen.ScreenButton)(java.lang.Object)((buttons).select(dafny.Helpers.toInt((_0_i)))))).dtor_enabled())) && ((index).signum() == -1)) {
           index = _0_i;
         }
         _0_i = (_0_i).add(java.math.BigInteger.ONE);
@@ -517,17 +1032,17 @@ public class App {
   }
   public void Tap(java.math.BigInteger tapId)
   {
-    Screen.ScreenDesc _0_desc;
-    Screen.ScreenDesc _out0;
+    Screen.Spec _0_spec;
+    Screen.Spec _out0;
     _out0 = (this).GetScreen();
-    _0_desc = _out0;
+    _0_spec = _out0;
     dafny.DafnySequence<? extends Screen.ScreenButton> _1_buttons;
-    _1_buttons = Screen.__default.AllButtons(_0_desc);
+    _1_buttons = Screen.__default.SpecButtons(_0_spec);
     java.math.BigInteger _2_index = java.math.BigInteger.ZERO;
     java.math.BigInteger _out1 = java.math.BigInteger.ZERO;
     _out1 = (this).FindButton(_1_buttons, tapId);
     _2_index = _out1;
-    if (((_2_index).signum() == -1) || (!((((Screen.ScreenButton)(java.lang.Object)((_1_buttons).select(dafny.Helpers.toInt((_2_index)))))).dtor_enabled()))) {
+    if ((_2_index).signum() == -1) {
       return;
     }
     if (java.util.Objects.equals(tapId, __default.ShowNewAccountId())) {
@@ -543,6 +1058,9 @@ public class App {
       (this).videoPlaying = false;
     } else if (java.util.Objects.equals(tapId, __default.ShowBoundsId())) {
       (this).page = Page.create_Bounds();
+    } else if (java.util.Objects.equals(tapId, __default.ShowHelpId())) {
+      (this).page = Page.create_Help();
+      (this).videoPlaying = false;
     } else if (java.util.Objects.equals(tapId, __default.UndoId())) {
       Bank.Outcome _3_outcome;
       Bank.Outcome _out2;
