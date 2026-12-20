@@ -17,5 +17,8 @@ dafny/*.jar
 dafny/*.dll
 dafny/*.exe
 
+# Mock server compile output
+mock-server/out/
+
 # OS
 .DS_Store

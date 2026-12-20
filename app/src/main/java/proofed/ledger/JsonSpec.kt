@@ -4,8 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Parsed json-render spec. The client draws this tree and does not decide
- * which controls exist or whether they are enabled.
+ * Parsed json-render spec of Orchard primitives. The client draws
+ * Stack, Overlay, Text, Image, Button, List, and Field. It does not
+ * case on bank screen names.
  */
 data class JsonSpec(
     val root: String,
@@ -14,16 +15,6 @@ data class JsonSpec(
     fun element(id: String): JsonElement? = elements[id]
 
     fun allText(): List<String> = elements.values.flatMap { it.textBits() }
-
-    fun allButtons(): List<JsonButton> =
-        elements.values.mapNotNull { it.asButton() }
-
-    fun allSliders(): List<JsonSlider> =
-        elements.values.mapNotNull { it.asSlider() }
-
-    fun hasType(type: String): Boolean = elements.values.any { it.type == type }
-
-    fun types(): Set<String> = elements.values.map { it.type }.toSet()
 
     companion object {
         fun parse(json: String): JsonSpec {
@@ -51,7 +42,7 @@ data class JsonElement(
 ) {
     fun textBits(): List<String> {
         val bits = mutableListOf<String>()
-        listOf("text", "title", "label", "message", "description", "poster", "overlay").forEach { key ->
+        listOf("text", "title", "label", "message", "description").forEach { key ->
             if (props.has(key) && !props.isNull(key)) {
                 bits += props.optString(key)
             }
@@ -59,27 +50,7 @@ data class JsonElement(
         return bits.filter { it.isNotEmpty() }
     }
 
-    fun asButton(): JsonButton? {
-        if (type != "Button") return null
-        val tapId = pressTapId ?: return null
-        return JsonButton(
-            caption = props.optString("label"),
-            enabled = !props.optBoolean("disabled", false),
-            tapId = tapId,
-        )
-    }
-
-    fun asSlider(): JsonSlider? {
-        if (type != "Slider") return null
-        val sliderId = changeSliderId ?: return null
-        return JsonSlider(
-            sliderId = sliderId,
-            caption = props.optString("label"),
-            value = props.optLong("value"),
-            min = props.optLong("min"),
-            max = props.optLong("max"),
-        )
-    }
+    val disabled: Boolean get() = props.optBoolean("disabled", false)
 
     companion object {
         fun parse(raw: JSONObject): JsonElement {
@@ -91,7 +62,7 @@ data class JsonElement(
             val pressParams = press?.optJSONObject("params")
             val changeParams = change?.optJSONObject("params")
             return JsonElement(
-                type = raw.getString("type"),
+                type = raw.optString("type"),
                 props = raw.optJSONObject("props") ?: JSONObject(),
                 children = children,
                 pressTapId = pressParams?.optLongOrNull("tapId"),
@@ -101,20 +72,6 @@ data class JsonElement(
         }
     }
 }
-
-data class JsonButton(
-    val caption: String,
-    val enabled: Boolean,
-    val tapId: Long,
-)
-
-data class JsonSlider(
-    val sliderId: Long,
-    val caption: String,
-    val value: Long,
-    val min: Long,
-    val max: Long,
-)
 
 private fun JSONObject.optLongOrNull(key: String): Long? =
     if (has(key) && !isNull(key)) optLong(key) else null

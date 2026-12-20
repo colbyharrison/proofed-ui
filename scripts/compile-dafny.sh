@@ -2,12 +2,12 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DAFNY="${DAFNY:-dafny}"
-OUT="$ROOT/dafny/App"
+OUT="$ROOT/dafny/Checker"
 GEN="$ROOT/app/src/main/dafny-java"
 RUNTIME_JAR="${DAFNY_RUNTIME_JAR:-}"
 
-"$DAFNY" verify "$ROOT/dafny/App.dfy" --verify-included-files
-"$DAFNY" translate java "$ROOT/dafny/App.dfy" --output "$OUT"
+"$DAFNY" verify "$ROOT/dafny/Checker.dfy" --verify-included-files
+"$DAFNY" translate java "$ROOT/dafny/Checker.dfy" --output "$OUT"
 
 rm -rf "$GEN"
 mkdir -p "$GEN" "$ROOT/app/libs"
@@ -15,7 +15,7 @@ mkdir -p "$GEN" "$ROOT/app/libs"
 # Copy generated application and library modules. Runtime sources stay out;
 # the app links DafnyRuntime.jar instead.
 (
-  cd "$ROOT/dafny/App-java"
+  cd "$ROOT/dafny/Checker-java"
   find . -name '*.java' ! -path './dafny/*' ! -path './_System/*' -print0 |
     while IFS= read -r -d '' file; do
       mkdir -p "$GEN/$(dirname "$file")"
@@ -24,8 +24,8 @@ mkdir -p "$GEN" "$ROOT/app/libs"
 )
 
 if [[ -z "$RUNTIME_JAR" ]]; then
-  if [[ -f "$ROOT/dafny/App-java/DafnyRuntime.jar" ]]; then
-    RUNTIME_JAR="$ROOT/dafny/App-java/DafnyRuntime.jar"
+  if [[ -f "$ROOT/dafny/Checker-java/DafnyRuntime.jar" ]]; then
+    RUNTIME_JAR="$ROOT/dafny/Checker-java/DafnyRuntime.jar"
   elif command -v dafny >/dev/null 2>&1; then
     DAFNY_HOME="$(dirname "$(readlink -f "$(command -v dafny)" 2>/dev/null || command -v dafny)")"
     if [[ -f "$DAFNY_HOME/DafnyRuntime.jar" ]]; then

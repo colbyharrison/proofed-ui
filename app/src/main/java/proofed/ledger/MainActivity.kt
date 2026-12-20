@@ -14,6 +14,7 @@ class MainActivity : ComponentActivity() {
                 val viewModel: BankViewModel = viewModel()
                 JsonRenderScreen(
                     spec = viewModel.spec,
+                    rejection = viewModel.rejection,
                     onTap = viewModel::onTap,
                     onEdit = viewModel::onEdit,
                     onSlide = viewModel::onSlide,
