@@ -1,6 +1,6 @@
 // Class ScreenField
 // Dafny class ScreenField compiled into Java
-package proofed.ledger.dafny;
+package Screen;
 
 @SuppressWarnings({"unchecked", "deprecation"})
 public class ScreenField {
@@ -34,7 +34,7 @@ public class ScreenField {
   @Override
   public String toString() {
     StringBuilder s = new StringBuilder();
-    s.append("BankApp.ScreenField.ScreenField");
+    s.append("Screen.ScreenField.ScreenField");
     s.append("(");
     s.append(dafny.Helpers.toString(this._fieldId));
     s.append(", ");

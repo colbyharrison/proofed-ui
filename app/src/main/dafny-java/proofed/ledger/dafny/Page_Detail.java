@@ -1,10 +1,10 @@
-// Class Screen_Home
-// Dafny class Screen_Home compiled into Java
+// Class Page_Detail
+// Dafny class Page_Detail compiled into Java
 package proofed.ledger.dafny;
 
 @SuppressWarnings({"unchecked", "deprecation"})
-public class Screen_Home extends Screen {
-  public Screen_Home () {
+public class Page_Detail extends Page {
+  public Page_Detail () {
     super();
   }
 
@@ -13,20 +13,20 @@ public class Screen_Home extends Screen {
     if (this == other) return true;
     if (other == null) return false;
     if (getClass() != other.getClass()) return false;
-    Screen_Home o = (Screen_Home)other;
+    Page_Detail o = (Page_Detail)other;
     return true;
   }
   @Override
   public int hashCode() {
     long hash = 5381;
-    hash = ((hash << 5) + hash) + 0;
+    hash = ((hash << 5) + hash) + 2;
     return (int)hash;
   }
 
   @Override
   public String toString() {
     StringBuilder s = new StringBuilder();
-    s.append("BankApp.Screen.Home");
+    s.append("BankApp.Page.Detail");
     return s.toString();
   }
 }

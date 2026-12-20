@@ -18,4 +18,8 @@ class BankViewModel(
     fun onEdit(fieldId: Long, text: String) {
         screen = client.edit(fieldId, text)
     }
+
+    fun onSlide(sliderId: Long, value: Long) {
+        screen = client.slide(sliderId, value)
+    }
 }

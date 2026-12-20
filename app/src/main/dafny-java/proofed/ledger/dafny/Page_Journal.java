@@ -1,10 +1,10 @@
-// Class Screen_Journal
-// Dafny class Screen_Journal compiled into Java
+// Class Page_Journal
+// Dafny class Page_Journal compiled into Java
 package proofed.ledger.dafny;
 
 @SuppressWarnings({"unchecked", "deprecation"})
-public class Screen_Journal extends Screen {
-  public Screen_Journal () {
+public class Page_Journal extends Page {
+  public Page_Journal () {
     super();
   }
 
@@ -13,7 +13,7 @@ public class Screen_Journal extends Screen {
     if (this == other) return true;
     if (other == null) return false;
     if (getClass() != other.getClass()) return false;
-    Screen_Journal o = (Screen_Journal)other;
+    Page_Journal o = (Page_Journal)other;
     return true;
   }
   @Override
@@ -26,7 +26,7 @@ public class Screen_Journal extends Screen {
   @Override
   public String toString() {
     StringBuilder s = new StringBuilder();
-    s.append("BankApp.Screen.Journal");
+    s.append("BankApp.Page.Journal");
     return s.toString();
   }
 }

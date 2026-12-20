@@ -1,6 +1,6 @@
 // Class ScreenButton
 // Dafny class ScreenButton compiled into Java
-package proofed.ledger.dafny;
+package Screen;
 
 @SuppressWarnings({"unchecked", "deprecation"})
 public class ScreenButton {
@@ -34,7 +34,7 @@ public class ScreenButton {
   @Override
   public String toString() {
     StringBuilder s = new StringBuilder();
-    s.append("BankApp.ScreenButton.ScreenButton");
+    s.append("Screen.ScreenButton.ScreenButton");
     s.append("(");
     s.append(dafny.Helpers.ToStringLiteral(this._caption));
     s.append(", ");

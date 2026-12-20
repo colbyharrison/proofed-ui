@@ -1,10 +1,10 @@
-// Class Screen_NewAccount
-// Dafny class Screen_NewAccount compiled into Java
-package proofed.ledger.dafny;
+// Class Tone_Neutral
+// Dafny class Tone_Neutral compiled into Java
+package Screen;
 
 @SuppressWarnings({"unchecked", "deprecation"})
-public class Screen_NewAccount extends Screen {
-  public Screen_NewAccount () {
+public class Tone_Neutral extends Tone {
+  public Tone_Neutral () {
     super();
   }
 
@@ -13,20 +13,20 @@ public class Screen_NewAccount extends Screen {
     if (this == other) return true;
     if (other == null) return false;
     if (getClass() != other.getClass()) return false;
-    Screen_NewAccount o = (Screen_NewAccount)other;
+    Tone_Neutral o = (Tone_Neutral)other;
     return true;
   }
   @Override
   public int hashCode() {
     long hash = 5381;
-    hash = ((hash << 5) + hash) + 1;
+    hash = ((hash << 5) + hash) + 0;
     return (int)hash;
   }
 
   @Override
   public String toString() {
     StringBuilder s = new StringBuilder();
-    s.append("BankApp.Screen.NewAccount");
+    s.append("Screen.Tone.Neutral");
     return s.toString();
   }
 }

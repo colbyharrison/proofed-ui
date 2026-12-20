@@ -1,6 +1,6 @@
 # Proofed Bank
 
-An Android banking app whose rules, parsing, money formatting, screen description, and tap handling live in verified Dafny. The Compose UI is a thin renderer: it walks the screen description and draws the title, text lines, fields, and buttons. A tap sends the button's tap id back. A field edit sends the field id and text. The UI does not format money, hide buttons, choose the next page, or decide whether an action is allowed.
+An Android banking app whose rules, parsing, money formatting, screen description, and event handling live in verified Dafny. The Compose UI is a thin renderer: it walks the screen description and draws nav, crumbs, sections, cards, badges, progress, fields, sliders, buttons, overlays, and a video region. A tap sends the control's tap id back. A field edit sends the field id and text. A slider sends the slider id and value. The UI does not format money, hide buttons, choose the next page, or decide whether an action is allowed.
 
 ## What is proved
 
@@ -9,7 +9,8 @@ An Android banking app whose rules, parsing, money formatting, screen descriptio
 - `dafny/Parse.dfy` — amounts and ids are accepted only as positive decimal strings
 - `dafny/Format.dfy` — non-negative integers become decimal text
 - `dafny/Bank.dfy` — multi-account bank laws
-- `dafny/App.dfy` — screen description, field edits, and tap handling
+- `dafny/Screen.dfy` — screen description types and button collection
+- `dafny/App.dfy` — screen description, field edits, slider values, and tap handling
 
 Bank laws:
 
@@ -21,23 +22,28 @@ Bank laws:
 - undo restores the previous bank model
 - amounts and daily limits must be positive
 
-Screen and tap laws:
+Screen and event laws:
 
-- `GetScreen` returns the title `Proofed Bank`, formatted lines, fields, and buttons with captions, enabled flags, and tap ids
+- `GetScreen` returns the title `Proofed Bank`, four nav items, crumbs, header lines, sections, and at most one overlay
+- the overlay is present exactly when the core has a sheet open
 - Undo is enabled exactly when the bank can undo
-- detail action buttons are enabled exactly when the selected account is open
+- slider values stay inside the described range; the bonus filter and term length live in the core
 - unknown field ids leave the form text unchanged
+- unknown slider ids leave slider state unchanged
 - a tap for a missing or disabled button leaves the app unchanged
 - Undo with nothing to undo leaves the bank model and screen unchanged
 - navigation taps that the current screen offers move to the described page
 
 The proof is about the Dafny source. Dafny’s Java backend, `DafnyRuntime.jar`, the Kotlin boundary, Compose, and Android remain trusted. The UI does not reimplement those rules.
 
+The video region is described as a poster, overlay text, and play/pause state. Video pixels, animation frames, continuous gestures, custom drawing, and accessibility beyond the captions are outside the proof.
+
 ## Pull the repo
 
 ```bash
-git clone https://origin.cursor.com/git/colbyharrison91/proofed-ui.git
+git clone https://github.com/colbyharrison/proofed-ui.git
 cd proofed-ui
+git checkout cursor/thin-ui-bounds-87e7
 ```
 
 ## Verify the Dafny core
@@ -86,11 +92,11 @@ Install on a connected device or emulator:
 ./gradlew installDebug
 ```
 
-Then open **Proofed Bank**. Create an account, deposit, withdraw, place holds, transfer, and undo.
+Then open **Proofed Bank**. Use Accounts for the ledger, Deals for mixed listings, a bonus slider, deal detail, a term slider, a product clip, and an apply sheet. Open Bounds to see the described video region and the overlay sample.
 
 ## Layout
 
-- `dafny/Parse.dfy`, `dafny/Format.dfy`, `dafny/Bank.dfy`, `dafny/App.dfy` — verified core
+- `dafny/Parse.dfy`, `dafny/Format.dfy`, `dafny/Bank.dfy`, `dafny/Screen.dfy`, `dafny/App.dfy` — verified core
 - `app/src/main/dafny-java/` — Java translated from that core
 - `app/libs/DafnyRuntime.jar` — Dafny Java runtime
 - `app/src/main/java/proofed/ledger/BankClient.kt` — type conversion boundary

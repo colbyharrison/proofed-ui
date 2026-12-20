@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
                     screen = viewModel.screen,
                     onTap = viewModel::onTap,
                     onEdit = viewModel::onEdit,
+                    onSlide = viewModel::onSlide,
                 )
             }
         }
