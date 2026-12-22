@@ -28,7 +28,7 @@ class BankClientTest {
         assertTrue(screen.allText().any { it.startsWith("Day 0") })
         assertTrue(screen.elements.values.any { it.pressTapId == NOTICE })
         assertTrue(screen.elements.values.any { it.props.optString("label") == "New account" })
-        assertTrue(screenTypes(screen).all { it in ORCHARD })
+        assertTrue(screenTypes(screen).all { it in PRIMITIVES })
     }
 
     @Test
@@ -38,9 +38,9 @@ class BankClientTest {
         val screen = client.tap(NOTICE)
         assertTrue(screen.allText().any { it.contains("Notice component exists only in the mock server JSON") })
         assertTrue(screen.elements.values.any { it.changeSliderId == NOTICE_SLIDER })
-        val noticeField = screen.elements.values.first { it.changeSliderId == NOTICE_SLIDER }
-        assertEquals("Field", noticeField.type)
-        assertEquals(7L, noticeField.props.optLong("value"))
+        val noticeSlider = screen.elements.values.first { it.changeSliderId == NOTICE_SLIDER }
+        assertEquals("Slider", noticeSlider.type)
+        assertEquals(7L, noticeSlider.props.optLong("value"))
     }
 
     @Test
@@ -50,9 +50,9 @@ class BankClientTest {
         client.tap(DEALS)
         val moved = client.slide(BONUS_SLIDER, 30)
         assertEquals(null, client.lastRejection)
-        val movedField = moved.elements.values.first { it.changeSliderId == BONUS_SLIDER }
-        assertEquals("Field", movedField.type)
-        assertEquals(30L, movedField.props.optLong("value"))
+        val movedSlider = moved.elements.values.first { it.changeSliderId == BONUS_SLIDER }
+        assertEquals("Slider", movedSlider.type)
+        assertEquals(30L, movedSlider.props.optLong("value"))
     }
 
     @Test
@@ -61,12 +61,13 @@ class BankClientTest {
         client.load()
         val deals = client.tap(DEALS)
         val slider = deals.elements.values.first { it.changeSliderId == BONUS_SLIDER }
+        assertEquals("Slider", slider.type)
         assertEquals(100L, slider.props.optLong("max"))
         val after = client.slide(BONUS_SLIDER, 80)
         assertNotNull(client.lastRejection)
         assertTrue(client.lastRejection!!.contains("bank rule"))
         assertEquals(0L, after.elements.values.first { it.changeSliderId == BONUS_SLIDER }.props.optLong("value"))
-        assertTrue(screenTypes(after).all { it in ORCHARD })
+        assertTrue(screenTypes(after).all { it in PRIMITIVES })
     }
 
     @Test
@@ -142,7 +143,7 @@ class BankClientTest {
         const val AMOUNT = 3L
         const val BONUS_SLIDER = 1L
         const val NOTICE_SLIDER = 3L
-        val ORCHARD = setOf("Stack", "Overlay", "Text", "Image", "Button", "List", "Field")
+        val PRIMITIVES = setOf("Stack", "Overlay", "Text", "Image", "Button", "List", "Field", "Slider")
 
         @JvmStatic
         @BeforeClass

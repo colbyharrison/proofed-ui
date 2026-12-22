@@ -1,8 +1,12 @@
 // Verified checker for received screens and runner events.
-// The checker does not case on component names. It looks at ids,
+// The checker does not case on component names or screens. It looks at ids,
 // children, described ranges, enabled flags, and bank rules.
 // A new component is a JSON arrangement of primitives; Dafny stays
 // fixed when that arrangement changes.
+//
+// Check leaves the bank unchanged. Apply of an allowed action updates
+// the app and writes the next screen JSON from GetScreenJson. Run
+// rejects without changing the bank, and applies only an allowed action.
 //
 // The mock server and the network are not proved.
 
@@ -474,6 +478,11 @@ module Checker {
     method Check(event: Event) returns (result: CheckResult)
       requires Valid()
       requires ready
+      ensures app.bank.model == old(app.bank.model)
+      ensures app.bank.history == old(app.bank.history)
+      ensures screen == old(screen)
+      ensures json == old(json)
+      ensures result == CheckEvent(screen, event, app)
     {
       result := CheckEvent(screen, event, app);
     }
@@ -485,14 +494,89 @@ module Checker {
       modifies this, app, app.bank, app.bank`model, app.bank`history
       ensures Valid()
       ensures ready
+      ensures app.ValidApp()
+      ensures event.Edit? || event.Slide? ==> app.bank.model == old(app.bank.model)
+      ensures event.Edit? && event.fieldId == BankApp.NameFieldId ==> app.nameText == event.text
+      ensures event.Edit? && event.fieldId == BankApp.LimitFieldId ==> app.limitText == event.text
+      ensures event.Edit? && event.fieldId == BankApp.AmountFieldId ==> app.amountText == event.text
+      ensures event.Edit? && event.fieldId == BankApp.TargetFieldId ==> app.targetText == event.text
+      ensures event.Edit? && event.fieldId == BankApp.HoldFieldId ==> app.holdText == event.text
+      ensures event.Slide? && event.sliderId == BankApp.BonusSliderId ==>
+        app.bonusMin == event.value && 0 <= app.bonusMin <= 50
+      ensures event.Slide? && event.sliderId == BankApp.TermSliderId ==>
+        app.termMonths == event.value && 6 <= app.termMonths <= 60
+      ensures event.Tap? && event.tapId == BankApp.ShowHomeId && old(app.sheet).NoSheet? ==>
+        app.page == BankApp.Home
+      ensures event.Tap? && event.tapId == BankApp.ShowDealsId && old(app.sheet).NoSheet? ==>
+        app.page == BankApp.Deals
+      ensures event.Tap? && event.tapId == BankApp.ShowJournalId && old(app.sheet).NoSheet? ==>
+        app.page == BankApp.Journal
+      ensures (event.Tap? && event.tapId == BankApp.ShowNewAccountId &&
+        old(app.page).Home? && old(app.sheet).NoSheet?) ==>
+        app.page == BankApp.NewAccount
+      ensures (event.Tap? && event.tapId == BankApp.NextDayId &&
+        old(app.page).Home? && old(app.sheet).NoSheet?) ==>
+        app.bank.model.day == old(app.bank.model).day + 1
+      ensures (event.Tap? && event.tapId == BankApp.DepositId &&
+        old(app.page).Detail? && old(app.AccountOpen()) && old(app.sheet).NoSheet? &&
+        PositiveAmount(old(app.amountText)).0) ==>
+        TotalBalance(app.bank.model.accounts) ==
+          TotalBalance(old(app.bank.model).accounts) + PositiveAmount(old(app.amountText)).1
+      ensures (event.Tap? && event.tapId == BankApp.WithdrawId &&
+        old(app.page).Detail? && old(app.AccountOpen()) && old(app.sheet).NoSheet? &&
+        PositiveAmount(old(app.amountText)).0 &&
+        PositiveAmount(old(app.amountText)).1 <=
+          Available(old(app.bank.model).accounts[FindAccount(old(app.bank.model).accounts, old(app.selected))]) &&
+        old(app.bank.model).accounts[FindAccount(old(app.bank.model).accounts, old(app.selected))].withdrawnToday +
+          PositiveAmount(old(app.amountText)).1 <=
+          old(app.bank.model).accounts[FindAccount(old(app.bank.model).accounts, old(app.selected))].dailyLimit) ==>
+        TotalBalance(app.bank.model.accounts) ==
+          TotalBalance(old(app.bank.model).accounts) - PositiveAmount(old(app.amountText)).1
+      ensures screen == old(screen)
+      ensures |json| >= 2
+      ensures json[0] == '{'
+      ensures json[|json| - 1] == '}'
     {
-      match event
-      case Tap(tapId) =>
-        app.Tap(tapId);
-      case Edit(fieldId, text) =>
-        app.Edit(fieldId, text);
-      case Slide(sliderId, value) =>
-        app.SetSlider(sliderId, value);
+      match event {
+        case Tap(tapId) =>
+          app.Tap(tapId);
+        case Edit(fieldId, text) =>
+          app.Edit(fieldId, text);
+        case Slide(sliderId, value) =>
+          SlideRequiresScreenSlider(screen, sliderId, value, app);
+          app.SetSlider(sliderId, value);
+          if sliderId == BankApp.BonusSliderId {
+            assert 0 <= value <= 50;
+            assert app.bonusMin == app.Clamp(value, 0, 50);
+          }
+          if sliderId == BankApp.TermSliderId {
+            assert 6 <= value <= 60;
+            assert app.termMonths == app.Clamp(value, 6, 60);
+          }
+      }
+      json := app.GetScreenJson();
+    }
+
+    method Run(event: Event) returns (result: CheckResult)
+      requires Valid()
+      requires ready
+      modifies this, app, app.bank, app.bank`model, app.bank`history
+      ensures Valid()
+      ensures ready
+      ensures result == old(CheckEvent(screen, event, app))
+      ensures !result.ok ==>
+        app.bank.model == old(app.bank.model) &&
+        app.bank.history == old(app.bank.history) &&
+        screen == old(screen) &&
+        json == old(json)
+      ensures result.ok ==> app.ValidApp()
+      ensures result.ok ==> |json| >= 2 && json[0] == '{' && json[|json| - 1] == '}'
+      ensures result.ok && (event.Edit? || event.Slide?) ==> app.bank.model == old(app.bank.model)
+    {
+      result := Check(event);
+      if result.ok {
+        Apply(event);
+      }
     }
 
     method ScreenJson() returns (current: string)
@@ -526,6 +610,41 @@ module Checker {
     requires FindTap(screen.nodes, tapId).0
     requires NodeDisabled(FindTap(screen.nodes, tapId).1)
     ensures !CheckEvent(screen, Tap(tapId), app).ok
+  {
+  }
+
+  lemma AllowedSlideProducesNextValue(screen: Screen, sliderId: int, value: int, app: BankApp.App)
+    requires app.ValidApp()
+    requires ScreenOk(screen)
+    requires CheckEvent(screen, Slide(sliderId, value), app).ok
+    ensures FindSlider(screen.nodes, sliderId).0
+    ensures SliderRangeOk(FindSlider(screen.nodes, sliderId).1, value)
+    ensures BankSliderRule(sliderId, value)
+    ensures sliderId == BankApp.BonusSliderId ==> 0 <= value <= 50
+    ensures sliderId == BankApp.TermSliderId ==> 6 <= value <= 60
+  {
+  }
+
+  lemma AllowedDepositReady(screen: Screen, app: BankApp.App)
+    requires app.ValidApp()
+    requires ScreenOk(screen)
+    requires CheckEvent(screen, Tap(BankApp.DepositId), app).ok
+    ensures SelectedAccount(app.bank, app.selected).0
+    ensures SelectedAccount(app.bank, app.selected).1.status.Open?
+    ensures PositiveAmount(app.amountText).0
+  {
+  }
+
+  lemma AllowedWithdrawReady(screen: Screen, app: BankApp.App)
+    requires app.ValidApp()
+    requires ScreenOk(screen)
+    requires CheckEvent(screen, Tap(BankApp.WithdrawId), app).ok
+    ensures SelectedAccount(app.bank, app.selected).0
+    ensures SelectedAccount(app.bank, app.selected).1.status.Open?
+    ensures PositiveAmount(app.amountText).0
+    ensures PositiveAmount(app.amountText).1 <= Available(SelectedAccount(app.bank, app.selected).1)
+    ensures SelectedAccount(app.bank, app.selected).1.withdrawnToday + PositiveAmount(app.amountText).1 <=
+      SelectedAccount(app.bank, app.selected).1.dailyLimit
   {
   }
 }

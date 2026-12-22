@@ -649,6 +649,10 @@ module {:extern "proofed.ledger.dafny"} BankApp {
       ensures sheet.NoSheet? ==> HasEnabledTap(spec, ShowHelpId)
       ensures sheet.NoSheet? <==> !HasType(spec, "Drawer")
       ensures page.Home? && sheet.NoSheet? ==> HasEnabledTap(spec, ShowNewAccountId)
+      ensures page.Home? && sheet.NoSheet? ==> HasEnabledTap(spec, NextDayId)
+      ensures page.NewAccount? && sheet.NoSheet? ==> HasEnabledTap(spec, SubmitOpenAccountId)
+      ensures page.Detail? && AccountOpen() && sheet.NoSheet? ==> HasEnabledTap(spec, DepositId)
+      ensures page.Detail? && AccountOpen() && sheet.NoSheet? ==> HasEnabledTap(spec, WithdrawId)
       ensures HasTap(spec, UndoId) || !page.Home?
     {
       var b := new SpecBuilder();
@@ -675,6 +679,7 @@ module {:extern "proofed.ledger.dafny"} BankApp {
         bodyIds := [section];
         if sheet.NoSheet? {
           assert HasEnabledTapIn(b.elements, ShowNewAccountId);
+          assert HasEnabledTapIn(b.elements, NextDayId);
         }
         assert HasTapIn(b.elements, UndoId);
       } else if page.NewAccount? {
@@ -684,6 +689,9 @@ module {:extern "proofed.ledger.dafny"} BankApp {
         var backBtn := b.AddButton("Back", sheet == NoSheet, ShowHomeId, "secondary");
         var section := b.AddFresh("card", CardEl("New account", [nameField, limitField, openBtn, backBtn]));
         bodyIds := [section];
+        if sheet.NoSheet? {
+          assert HasEnabledTapIn(b.elements, SubmitOpenAccountId);
+        }
       } else if page.Detail? {
         var detailLines := DetailLines();
         var holdLines := HoldLines();
@@ -703,6 +711,10 @@ module {:extern "proofed.ledger.dafny"} BankApp {
         var back := b.AddButton("Back", sheet == NoSheet, ShowHomeId, "secondary");
         var section := b.AddFresh("card", CardEl("Account", lineIds + [amount, target, hold, deposit, withdraw, place, transfer, capture, release, close, undo, back]));
         bodyIds := [section];
+        if AccountOpen() && sheet.NoSheet? {
+          assert HasEnabledTapIn(b.elements, DepositId);
+          assert HasEnabledTapIn(b.elements, WithdrawId);
+        }
         if |holdLines| > 0 {
           var holdIds := b.AddTexts(holdLines, "body");
           var holds := b.AddFresh("card", CardEl("Holds", holdIds));
@@ -918,6 +930,19 @@ module {:extern "proofed.ledger.dafny"} BankApp {
       ensures tapId == ShowJournalId && old(sheet).NoSheet? ==> page == Journal
       ensures tapId == ShowHomeId && old(sheet).NoSheet? ==> page == Home
       ensures tapId == ShowDealsId && old(sheet).NoSheet? ==> page == Deals
+      ensures tapId == ShowBoundsId && old(sheet).NoSheet? ==> page == Bounds
+      ensures tapId == ShowHelpId && old(sheet).NoSheet? ==> page == Help
+      ensures tapId == NextDayId && old(page).Home? && old(sheet).NoSheet? ==>
+        bank.model.day == old(bank.model).day + 1
+      ensures (tapId == DepositId && old(page).Detail? && old(AccountOpen()) && old(sheet).NoSheet? &&
+        |old(amountText)| > 0 && AllDigits(old(amountText)) && ParseNat(old(amountText)) > 0) ==>
+        TotalBalance(bank.model.accounts) == TotalBalance(old(bank.model).accounts) + ParseNat(old(amountText))
+      ensures (tapId == WithdrawId && old(page).Detail? && old(AccountOpen()) && old(sheet).NoSheet? &&
+        |old(amountText)| > 0 && AllDigits(old(amountText)) && ParseNat(old(amountText)) > 0 &&
+        ParseNat(old(amountText)) <= Available(old(bank.model).accounts[FindAccount(old(bank.model).accounts, old(selected))]) &&
+        old(bank.model).accounts[FindAccount(old(bank.model).accounts, old(selected))].withdrawnToday + ParseNat(old(amountText)) <=
+          old(bank.model).accounts[FindAccount(old(bank.model).accounts, old(selected))].dailyLimit) ==>
+        TotalBalance(bank.model.accounts) == TotalBalance(old(bank.model).accounts) - ParseNat(old(amountText))
       ensures tapId == UndoId && !old(bank.CanUndo()) ==>
         bank.model == old(bank.model) && page == old(page)
       ensures (!KnownCommand(tapId) && tapId < SelectAccountBase + 1 &&
@@ -944,6 +969,30 @@ module {:extern "proofed.ledger.dafny"} BankApp {
       }
       if tapId == ShowNewAccountId && page.Home? && sheet.NoSheet? {
         HasEnabledTapImpliesButtons(spec.elements, ShowNewAccountId);
+        assert index >= 0 && buttons[index].enabled;
+      }
+      if tapId == ShowBoundsId && sheet.NoSheet? {
+        HasEnabledTapImpliesButtons(spec.elements, ShowBoundsId);
+        assert index >= 0 && buttons[index].enabled;
+      }
+      if tapId == ShowHelpId && sheet.NoSheet? {
+        HasEnabledTapImpliesButtons(spec.elements, ShowHelpId);
+        assert index >= 0 && buttons[index].enabled;
+      }
+      if tapId == NextDayId && page.Home? && sheet.NoSheet? {
+        HasEnabledTapImpliesButtons(spec.elements, NextDayId);
+        assert index >= 0 && buttons[index].enabled;
+      }
+      if tapId == SubmitOpenAccountId && page.NewAccount? && sheet.NoSheet? {
+        HasEnabledTapImpliesButtons(spec.elements, SubmitOpenAccountId);
+        assert index >= 0 && buttons[index].enabled;
+      }
+      if tapId == DepositId && page.Detail? && AccountOpen() && sheet.NoSheet? {
+        HasEnabledTapImpliesButtons(spec.elements, DepositId);
+        assert index >= 0 && buttons[index].enabled;
+      }
+      if tapId == WithdrawId && page.Detail? && AccountOpen() && sheet.NoSheet? {
+        HasEnabledTapImpliesButtons(spec.elements, WithdrawId);
         assert index >= 0 && buttons[index].enabled;
       }
       if index < 0 {
@@ -1072,13 +1121,28 @@ module {:extern "proofed.ledger.dafny"} BankApp {
       requires ValidApp()
       modifies this, bank, bank`model, bank`history
       ensures ValidApp()
+      ensures old(AccountOpen()) && |old(amountText)| > 0 && AllDigits(old(amountText)) && ParseNat(old(amountText)) > 0 ==>
+        TotalBalance(bank.model.accounts) == TotalBalance(old(bank.model).accounts) + ParseNat(old(amountText))
     {
+      var accountOpen := AccountOpen();
+      var previous := bank.model.accounts;
+      var text := amountText;
       var ok, amount := ParsePositive(amountText);
       if !ok {
         message := OutcomeMessage(BadAmount);
       } else {
+        if accountOpen {
+          FindAccountSpec(bank.model.accounts, selected);
+          var index := FindAccount(bank.model.accounts, selected);
+          assert 0 <= index < |bank.model.accounts|;
+          assert bank.model.accounts[index].status.Open?;
+        }
         var outcome := bank.Deposit(selected, amount);
         message := OutcomeMessage(outcome);
+        if accountOpen {
+          assert outcome.Success?;
+          assert TotalBalance(bank.model.accounts) == TotalBalance(previous) + ParseNat(text);
+        }
       }
     }
 
@@ -1086,13 +1150,35 @@ module {:extern "proofed.ledger.dafny"} BankApp {
       requires ValidApp()
       modifies this, bank, bank`model, bank`history
       ensures ValidApp()
+      ensures (old(AccountOpen()) && |old(amountText)| > 0 && AllDigits(old(amountText)) && ParseNat(old(amountText)) > 0 &&
+        ParseNat(old(amountText)) <= Available(old(bank.model).accounts[FindAccount(old(bank.model).accounts, old(selected))]) &&
+        old(bank.model).accounts[FindAccount(old(bank.model).accounts, old(selected))].withdrawnToday + ParseNat(old(amountText)) <=
+          old(bank.model).accounts[FindAccount(old(bank.model).accounts, old(selected))].dailyLimit) ==>
+        TotalBalance(bank.model.accounts) == TotalBalance(old(bank.model).accounts) - ParseNat(old(amountText))
     {
+      var accountOpen := AccountOpen();
+      var previous := bank.model;
+      var accountId := selected;
+      var text := amountText;
       var ok, amount := ParsePositive(amountText);
       if !ok {
         message := OutcomeMessage(BadAmount);
       } else {
+        if accountOpen {
+          FindAccountSpec(previous.accounts, accountId);
+          var index := FindAccount(previous.accounts, accountId);
+          assert 0 <= index < |previous.accounts|;
+          assert previous.accounts[index].status.Open?;
+        }
         var outcome := bank.Withdraw(selected, amount);
         message := OutcomeMessage(outcome);
+        if accountOpen &&
+           amount <= Available(previous.accounts[FindAccount(previous.accounts, accountId)]) &&
+           previous.accounts[FindAccount(previous.accounts, accountId)].withdrawnToday + amount <=
+             previous.accounts[FindAccount(previous.accounts, accountId)].dailyLimit {
+          assert outcome.Success?;
+          assert TotalBalance(bank.model.accounts) == TotalBalance(previous.accounts) - ParseNat(text);
+        }
       }
     }
 

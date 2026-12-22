@@ -70,6 +70,22 @@ public class Gate {
       java.math.BigInteger _9_sliderId = _6___mcc_h3;
       (this.app).SetSlider(_9_sliderId, _8_value);
     }
+    dafny.DafnySequence<? extends dafny.CodePoint> _out0;
+    _out0 = (this.app).GetScreenJson();
+    (this).json = _out0;
+  }
+  public CheckResult Run(Event event)
+  {
+    CheckResult result = CheckResult.Default();
+    if(true) {
+      CheckResult _out0;
+      _out0 = (this).Check(event);
+      result = _out0;
+      if ((result).dtor_ok()) {
+        (this).Apply(event);
+      }
+    }
+    return result;
   }
   public dafny.DafnySequence<? extends dafny.CodePoint> ScreenJson()
   {

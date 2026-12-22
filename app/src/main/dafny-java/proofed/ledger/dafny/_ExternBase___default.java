@@ -91,13 +91,25 @@ public abstract class _ExternBase___default {
   {
     return java.math.BigInteger.ONE;
   }
-  public static java.math.BigInteger UndoId()
-  {
-    return java.math.BigInteger.valueOf(3L);
-  }
   public static java.math.BigInteger NextDayId()
   {
     return java.math.BigInteger.valueOf(4L);
+  }
+  public static java.math.BigInteger SubmitOpenAccountId()
+  {
+    return java.math.BigInteger.valueOf(5L);
+  }
+  public static java.math.BigInteger DepositId()
+  {
+    return java.math.BigInteger.valueOf(7L);
+  }
+  public static java.math.BigInteger WithdrawId()
+  {
+    return java.math.BigInteger.valueOf(8L);
+  }
+  public static java.math.BigInteger UndoId()
+  {
+    return java.math.BigInteger.valueOf(3L);
   }
   public static java.math.BigInteger NameFieldId()
   {
@@ -106,10 +118,6 @@ public abstract class _ExternBase___default {
   public static java.math.BigInteger LimitFieldId()
   {
     return java.math.BigInteger.valueOf(2L);
-  }
-  public static java.math.BigInteger SubmitOpenAccountId()
-  {
-    return java.math.BigInteger.valueOf(5L);
   }
   public static java.math.BigInteger AmountFieldId()
   {
@@ -122,14 +130,6 @@ public abstract class _ExternBase___default {
   public static java.math.BigInteger HoldFieldId()
   {
     return java.math.BigInteger.valueOf(5L);
-  }
-  public static java.math.BigInteger DepositId()
-  {
-    return java.math.BigInteger.valueOf(7L);
-  }
-  public static java.math.BigInteger WithdrawId()
-  {
-    return java.math.BigInteger.valueOf(8L);
   }
   public static java.math.BigInteger PlaceHoldId()
   {

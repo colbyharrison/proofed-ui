@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Unproved local mock server for Proofed Bank json-render screens.
 
-The server returns Orchard primitive json-render JSON. A new component
-is a JSON arrangement of Stack, Overlay, Text, Image, Button, List, and
-Field. The mock server and the network are not proved.
+The server returns json-render JSON. The client draws Stack, Overlay,
+Text, Image, Button, List, Field, and Slider. A new component is a JSON
+arrangement of those primitives. The mock server and the network are
+not proved.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ PORT = int(os.environ.get("MOCK_PORT", "8765"))
 
 TEXT_TYPES = {"Heading", "Text", "Badge", "Progress", "Separator"}
 STACK_TYPES = {"Stack", "Grid", "Card", "Video", "Alert"}
-PRIMITIVES = {"Stack", "Overlay", "Text", "Image", "Button", "List", "Field"}
+PRIMITIVES = {"Stack", "Overlay", "Text", "Image", "Button", "List", "Field", "Slider"}
 
 NOTICE_TAP = 22
 BROKEN_TAP = 90
@@ -154,15 +155,15 @@ def expand_element(element_id: str, element: dict) -> tuple[dict, dict]:
         return out, added
 
     if typ == "Slider":
-        # Slider is not an Orchard primitive. A Field with min, max, and a
-        # slide action is enough for the bank range controls.
+        # A typed Field is not a slider. The bank range controls stay Slider.
         out = {
-            "type": "Field",
+            "type": "Slider",
             "props": {
                 "value": props.get("value", 0),
-                "placeholder": props.get("label") or "Value",
+                "label": props.get("label") or "Value",
                 "min": props.get("min", 0),
                 "max": props.get("max", 0),
+                "step": props.get("step", 1),
             },
             "children": [],
         }
@@ -289,18 +290,19 @@ def notice_screen(value: int) -> dict:
             "intro": {
                 "type": "Text",
                 "props": {
-                    "text": "The notice-period control arrived from the mock server as a Field.",
+                    "text": "The notice-period control arrived from the mock server as a Slider.",
                     "style": "body",
                 },
                 "children": [],
             },
             "slider": {
-                "type": "Field",
+                "type": "Slider",
                 "props": {
                     "value": value,
-                    "placeholder": "Notice period",
+                    "label": "Notice period",
                     "min": 0,
                     "max": 14,
+                    "step": 1,
                 },
                 "children": [],
                 "on": {"change": {"action": "slide", "params": {"sliderId": NOTICE_SLIDER}}},

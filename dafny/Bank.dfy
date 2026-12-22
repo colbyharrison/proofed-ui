@@ -496,6 +496,10 @@ module Bank {
       ensures ValidBank()
       ensures outcome.Success? ==> TotalBalance(model.accounts) == TotalBalance(old(model).accounts) + amount
       ensures !outcome.Success? ==> model == old(model) && history == old(history)
+      ensures (amount > 0 &&
+        0 <= FindAccount(old(model).accounts, id) < |old(model).accounts| &&
+        old(model).accounts[FindAccount(old(model).accounts, id)].status.Open?) ==>
+        outcome.Success?
     {
       if amount <= 0 {
         outcome := BadAmount;
@@ -531,6 +535,13 @@ module Bank {
       ensures ValidBank()
       ensures outcome.Success? ==> TotalBalance(model.accounts) == TotalBalance(old(model).accounts) - amount
       ensures !outcome.Success? ==> model == old(model) && history == old(history)
+      ensures (amount > 0 &&
+        0 <= FindAccount(old(model).accounts, id) < |old(model).accounts| &&
+        old(model).accounts[FindAccount(old(model).accounts, id)].status.Open? &&
+        amount <= Available(old(model).accounts[FindAccount(old(model).accounts, id)]) &&
+        old(model).accounts[FindAccount(old(model).accounts, id)].withdrawnToday + amount <=
+          old(model).accounts[FindAccount(old(model).accounts, id)].dailyLimit) ==>
+        outcome.Success?
     {
       if amount <= 0 {
         outcome := BadAmount;

@@ -4,9 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Parsed json-render spec of Orchard primitives. The client draws
- * Stack, Overlay, Text, Image, Button, List, and Field. It does not
- * case on bank screen names.
+ * Parsed json-render spec of the client primitives. The client draws
+ * Stack, Overlay, Text, Image, Button, List, Field, and Slider. It does
+ * not case on bank screen names.
  */
 data class JsonSpec(
     val root: String,

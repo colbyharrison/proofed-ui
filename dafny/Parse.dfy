@@ -42,6 +42,7 @@ module Parse {
     ensures ok ==> n > 0
     ensures ok ==> AllDigits(s) && |s| > 0 && n == ParseNat(s)
     ensures !ok ==> n == 0
+    ensures |s| > 0 && AllDigits(s) && ParseNat(s) > 0 ==> ok
   {
     if |s| == 0 {
       return false, 0;

@@ -22,21 +22,28 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /**
- * Fixed Orchard renderer. It draws Stack, Overlay, Text, Image, Button,
- * List, and Field. Unknown types are skipped. A new component is JSON
- * made from those seven primitives.
+ * Fixed renderer. It draws Stack, Overlay, Text, Image, Button, List,
+ * Field, and Slider. Unknown types are skipped. A new component is JSON
+ * made from those primitives.
  *
- * Slider is not an Orchard primitive. The bank slider is a Field with
- * min, max, and a slide action, so no eighth primitive is added.
+ * Slider is not an Orchard primitive. A typed Field is not a slider, so
+ * the bank range controls use a real Slider.
  */
 @Composable
 fun JsonRenderScreen(
@@ -51,22 +58,22 @@ fun JsonRenderScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!rejection.isNullOrEmpty()) {
                 Text(
                     rejection,
                     color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
             if (spec.element(spec.root) == null) {
                 Text("The screen JSON has no root element.")
             } else {
-                RenderElement(spec, spec.root, onTap, onEdit, onSlide)
+                RenderElement(spec, spec.root, rejection, onTap, onEdit, onSlide)
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -75,6 +82,7 @@ fun JsonRenderScreen(
 private fun RenderElement(
     spec: JsonSpec,
     id: String,
+    rejection: String?,
     onTap: (Long) -> Unit,
     onEdit: (Long, String) -> Unit,
     onSlide: (Long, Long) -> Unit,
@@ -82,13 +90,14 @@ private fun RenderElement(
     val element = spec.element(id) ?: return
     if (element.props.has("visible") && !element.props.optBoolean("visible", true)) return
     when (element.type) {
-        "Stack" -> StackPrimitive(spec, element, onTap, onEdit, onSlide)
-        "Overlay" -> OverlayPrimitive(spec, element, onTap, onEdit, onSlide)
+        "Stack" -> StackPrimitive(spec, element, rejection, onTap, onEdit, onSlide)
+        "Overlay" -> OverlayPrimitive(spec, element, rejection, onTap, onEdit, onSlide)
         "Text" -> TextPrimitive(element)
         "Image" -> ImagePrimitive(element)
         "Button" -> ButtonPrimitive(element, onTap)
-        "List" -> ListPrimitive(spec, element, onTap, onEdit, onSlide)
-        "Field" -> FieldPrimitive(element, onEdit, onSlide)
+        "List" -> ListPrimitive(spec, element, rejection, onTap, onEdit, onSlide)
+        "Field" -> FieldPrimitive(element, onEdit)
+        "Slider" -> SliderPrimitive(element, rejection, onSlide)
         else -> Unit
     }
 }
@@ -97,6 +106,7 @@ private fun RenderElement(
 private fun StackPrimitive(
     spec: JsonSpec,
     element: JsonElement,
+    rejection: String?,
     onTap: (Long) -> Unit,
     onEdit: (Long, String) -> Unit,
     onSlide: (Long, Long) -> Unit,
@@ -119,7 +129,7 @@ private fun StackPrimitive(
             ) {
                 element.children.forEach { child ->
                     Box(modifier = Modifier.weight(1f)) {
-                        RenderElement(spec, child, onTap, onEdit, onSlide)
+                        RenderElement(spec, child, rejection, onTap, onEdit, onSlide)
                     }
                 }
             }
@@ -129,7 +139,7 @@ private fun StackPrimitive(
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) {
                 element.children.forEach { child ->
-                    RenderElement(spec, child, onTap, onEdit, onSlide)
+                    RenderElement(spec, child, rejection, onTap, onEdit, onSlide)
                 }
             }
         }
@@ -143,7 +153,7 @@ private fun StackPrimitive(
             shape = RoundedCornerShape(12.dp),
             color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
         ) {
-            Box(Modifier.padding(12.dp)) { content() }
+            Box(Modifier.padding(10.dp)) { content() }
         }
     } else {
         Box(modifier) { content() }
@@ -154,6 +164,7 @@ private fun StackPrimitive(
 private fun OverlayPrimitive(
     spec: JsonSpec,
     element: JsonElement,
+    rejection: String?,
     onTap: (Long) -> Unit,
     onEdit: (Long, String) -> Unit,
     onSlide: (Long, Long) -> Unit,
@@ -170,7 +181,7 @@ private fun OverlayPrimitive(
                 else -> Alignment.TopStart
             }
             Box(modifier = Modifier.align(align).fillMaxWidth()) {
-                RenderElement(spec, child, onTap, onEdit, onSlide)
+                RenderElement(spec, child, rejection, onTap, onEdit, onSlide)
             }
         }
     }
@@ -183,10 +194,10 @@ private fun TextPrimitive(element: JsonElement) {
     Text(
         text,
         style = when (element.props.optString("style", "body")) {
-            "title" -> MaterialTheme.typography.headlineMedium
-            "caption" -> MaterialTheme.typography.labelLarge
-            "price" -> MaterialTheme.typography.titleMedium
-            else -> MaterialTheme.typography.bodyLarge
+            "title" -> MaterialTheme.typography.titleLarge
+            "caption" -> MaterialTheme.typography.labelMedium
+            "price" -> MaterialTheme.typography.titleSmall
+            else -> MaterialTheme.typography.bodyMedium
         },
     )
 }
@@ -196,16 +207,16 @@ private fun ImagePrimitive(element: JsonElement) {
     val key = element.props.optString("image")
     val frame = element.props.optString("frame", "card")
     val modifier = when (frame) {
-        "hero" -> Modifier.fillMaxWidth().height(180.dp)
-        "thumb" -> Modifier.size(48.dp)
+        "hero" -> Modifier.fillMaxWidth().height(140.dp)
+        "thumb" -> Modifier.size(40.dp)
         "square" -> Modifier.fillMaxWidth().aspectRatio(1f)
-        else -> Modifier.fillMaxWidth().height(120.dp)
+        else -> Modifier.fillMaxWidth().height(96.dp)
     }
     Box(
         modifier = modifier.background(Color(0xFFD9E2EC), RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (key.isEmpty()) "" else key, style = MaterialTheme.typography.titleMedium)
+        Text(if (key.isEmpty()) "" else key, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -221,7 +232,7 @@ private fun ButtonPrimitive(element: JsonElement, onTap: (Long) -> Unit) {
         Button(
             onClick = click,
             enabled = enabled,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(40.dp),
             shape = CircleShape,
         ) { Text(caption) }
     } else if (quiet) {
@@ -243,6 +254,7 @@ private fun ButtonPrimitive(element: JsonElement, onTap: (Long) -> Unit) {
 private fun ListPrimitive(
     spec: JsonSpec,
     element: JsonElement,
+    rejection: String?,
     onTap: (Long) -> Unit,
     onEdit: (Long, String) -> Unit,
     onSlide: (Long, Long) -> Unit,
@@ -254,13 +266,13 @@ private fun ListPrimitive(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             element.children.forEach { child ->
-                RenderElement(spec, child, onTap, onEdit, onSlide)
+                RenderElement(spec, child, rejection, onTap, onEdit, onSlide)
             }
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             element.children.forEach { child ->
-                RenderElement(spec, child, onTap, onEdit, onSlide)
+                RenderElement(spec, child, rejection, onTap, onEdit, onSlide)
             }
         }
     }
@@ -270,17 +282,13 @@ private fun ListPrimitive(
 private fun FieldPrimitive(
     element: JsonElement,
     onEdit: (Long, String) -> Unit,
-    onSlide: (Long, Long) -> Unit,
 ) {
-    val sliderId = element.changeSliderId
     val fieldId = element.changeFieldId
     val value = element.props.opt("value")?.toString().orEmpty()
     OutlinedTextField(
         value = value,
         onValueChange = { text ->
-            if (sliderId != null) {
-                text.toLongOrNull()?.let { onSlide(sliderId, it) }
-            } else if (fieldId != null) {
+            if (fieldId != null) {
                 onEdit(fieldId, text)
             }
         },
@@ -289,17 +297,43 @@ private fun FieldPrimitive(
             val placeholder = element.props.optString("placeholder")
             if (placeholder.isNotEmpty()) Text(placeholder)
         },
-        supportingText = {
-            if (element.props.has("min") && element.props.has("max")) {
-                Text("${element.props.opt("min")} to ${element.props.opt("max")}")
-            }
-        },
         singleLine = true,
     )
 }
 
+@Composable
+private fun SliderPrimitive(
+    element: JsonElement,
+    rejection: String?,
+    onSlide: (Long, Long) -> Unit,
+) {
+    val sliderId = element.changeSliderId ?: return
+    val minimum = element.props.optLong("min", 0).toFloat()
+    val maximum = element.props.optLong("max", 0).toFloat()
+    val start = element.props.optLong("value", 0).toFloat()
+    var current by remember(sliderId, start, minimum, maximum) { mutableFloatStateOf(start) }
+    LaunchedEffect(sliderId, start, rejection) {
+        current = start
+    }
+    val label = element.props.optString("label").ifEmpty { "Value" }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text("$label: ${current.roundToInt()}", style = MaterialTheme.typography.bodyMedium)
+        Slider(
+            value = current.coerceIn(minimum, maximum.coerceAtLeast(minimum)),
+            onValueChange = { current = it },
+            onValueChangeFinished = { onSlide(sliderId, current.roundToInt().toLong()) },
+            valueRange = minimum..maximum.coerceAtLeast(minimum),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            "${minimum.roundToInt()} to ${maximum.roundToInt()}",
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
+}
+
 private fun gapDp(gap: String) = when (gap) {
-    "sm" -> 6.dp
-    "lg" -> 16.dp
-    else -> 12.dp
+    "sm" -> 4.dp
+    "lg" -> 12.dp
+    else -> 8.dp
 }

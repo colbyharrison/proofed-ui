@@ -1234,44 +1234,66 @@ public class App {
   }
   public void ApplyAmountDeposit()
   {
-    boolean _0_ok;
-    java.math.BigInteger _1_amount = java.math.BigInteger.ZERO;
+    boolean _0_accountOpen;
+    _0_accountOpen = (this).AccountOpen();
+    dafny.DafnySequence<? extends Bank.Account> _1_previous;
+    _1_previous = (this.bank.model).dtor_accounts();
+    dafny.DafnySequence<? extends dafny.CodePoint> _2_text;
+    _2_text = this.amountText;
+    boolean _3_ok;
+    java.math.BigInteger _4_amount = java.math.BigInteger.ZERO;
     boolean _out0;
     java.math.BigInteger _out1 = java.math.BigInteger.ZERO;
     dafny.Tuple2<Boolean, java.math.BigInteger> _outcollector0 = Parse.__default.ParsePositive(this.amountText);
     _out0 = (boolean) (Object) _outcollector0.dtor__0();
     _out1 = (java.math.BigInteger) (Object) _outcollector0.dtor__1();
-    _0_ok = _out0;
-    _1_amount = _out1;
-    if (!(_0_ok)) {
+    _3_ok = _out0;
+    _4_amount = _out1;
+    if (!(_3_ok)) {
       (this).message = (this).OutcomeMessage(Bank.Outcome.create_BadAmount());
     } else {
-      Bank.Outcome _2_outcome;
+      if (_0_accountOpen) {
+        java.math.BigInteger _5_index = java.math.BigInteger.ZERO;
+        _5_index = Bank.__default.FindAccount((this.bank.model).dtor_accounts(), this.selected);
+      }
+      Bank.Outcome _6_outcome;
       Bank.Outcome _out2;
-      _out2 = (this.bank).Deposit(this.selected, _1_amount);
-      _2_outcome = _out2;
-      (this).message = (this).OutcomeMessage(_2_outcome);
+      _out2 = (this.bank).Deposit(this.selected, _4_amount);
+      _6_outcome = _out2;
+      (this).message = (this).OutcomeMessage(_6_outcome);
     }
   }
   public void ApplyAmountWithdraw()
   {
-    boolean _0_ok;
-    java.math.BigInteger _1_amount = java.math.BigInteger.ZERO;
+    boolean _0_accountOpen;
+    _0_accountOpen = (this).AccountOpen();
+    Bank.Model _1_previous;
+    _1_previous = this.bank.model;
+    java.math.BigInteger _2_accountId = java.math.BigInteger.ZERO;
+    _2_accountId = this.selected;
+    dafny.DafnySequence<? extends dafny.CodePoint> _3_text;
+    _3_text = this.amountText;
+    boolean _4_ok;
+    java.math.BigInteger _5_amount = java.math.BigInteger.ZERO;
     boolean _out0;
     java.math.BigInteger _out1 = java.math.BigInteger.ZERO;
     dafny.Tuple2<Boolean, java.math.BigInteger> _outcollector0 = Parse.__default.ParsePositive(this.amountText);
     _out0 = (boolean) (Object) _outcollector0.dtor__0();
     _out1 = (java.math.BigInteger) (Object) _outcollector0.dtor__1();
-    _0_ok = _out0;
-    _1_amount = _out1;
-    if (!(_0_ok)) {
+    _4_ok = _out0;
+    _5_amount = _out1;
+    if (!(_4_ok)) {
       (this).message = (this).OutcomeMessage(Bank.Outcome.create_BadAmount());
     } else {
-      Bank.Outcome _2_outcome;
+      if (_0_accountOpen) {
+        java.math.BigInteger _6_index = java.math.BigInteger.ZERO;
+        _6_index = Bank.__default.FindAccount((_1_previous).dtor_accounts(), _2_accountId);
+      }
+      Bank.Outcome _7_outcome;
       Bank.Outcome _out2;
-      _out2 = (this.bank).Withdraw(this.selected, _1_amount);
-      _2_outcome = _out2;
-      (this).message = (this).OutcomeMessage(_2_outcome);
+      _out2 = (this.bank).Withdraw(this.selected, _5_amount);
+      _7_outcome = _out2;
+      (this).message = (this).OutcomeMessage(_7_outcome);
     }
   }
   public void ApplyAmountHold()
