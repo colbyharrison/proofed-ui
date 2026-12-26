@@ -1,0 +1,394 @@
+// Bank core. The UI never changes balances itself.
+// Refinement types reject a zero amount or a zero id at the type boundary.
+// `requires` / `ensures` run while the program runs. They are not Dafny proofs.
+namespace blood_bank
+
+/// A money amount or daily limit. Zero is rejected.
+pub type Positive = u64 where self > 0
+
+/// Account and hold ids start at 1.
+pub type Id = u64 where self > 0
+
+@derive(Copy, Eq) pub enum Status { Open, Closed }
+
+@derive(Copy, Eq)
+pub enum Outcome {
+    Success
+    UnknownAccount
+    AccountClosed
+    BadAmount
+    EmptyName
+    InsufficientFunds
+    DailyLimitExceeded
+    SameAccount
+    UnknownHold
+    BalanceNotZero
+    HoldsRemain
+    NothingToUndo
+}
+
+@derive(Copy, Eq)
+pub enum EntryKind {
+    Opened
+    Closed
+    Deposited
+    Withdrew
+    Transferred
+    Held
+    Captured
+    Released
+    DayRolled
+}
+
+@derive(Copy, Eq)
+pub struct Hold {
+    pub id: Id
+    pub amount: Positive
+}
+
+pub struct Account {
+    pub id: Id
+    pub name: str
+    pub status: Status
+    pub balance: u64
+    pub holds: Vec<Hold>
+    pub daily_limit: Positive
+    pub withdrawn_today: u64
+}
+
+@derive(Copy, Eq)
+pub struct Entry {
+    pub kind: EntryKind
+    pub account_id: u64
+    pub other_id: u64
+    pub amount: u64
+    pub day: u64
+}
+
+pub struct Model {
+    pub accounts: Vec<Account>
+    pub journal: Vec<Entry>
+    pub next_account_id: Id
+    pub next_hold_id: Id
+    pub day: u64
+}
+
+pub struct Bank {
+    pub model: Model
+    pub history: Vec<Model>
+}
+
+priv fn as_u64(id: Id) -> u64 { id }
+priv fn positive_u64(n: Positive) -> u64 { n }
+
+priv fn hold_sum(holds: Vec<Hold>) -> u64 {
+    let n: u64 = 0
+    for h in holds { n += h.amount }
+    n
+}
+
+priv fn available(a: Account) -> u64
+    ensures { r => r <= a.balance }
+{
+    let held = hold_sum(a.holds)
+    if a.balance >= held { a.balance - held } else { 0 }
+}
+
+priv fn total_balance(accounts: Vec<Account>) -> u64 {
+    let n: u64 = 0
+    for a in accounts { n += a.balance }
+    n
+}
+
+priv fn find_account(accounts: Vec<Account>, id: u64) -> Option<u64> {
+    let i: u64 = 0
+    while i < accounts.len() {
+        if accounts[i].id == id { return .Some(i) }
+        i += 1
+    }
+    .None
+}
+
+priv fn find_hold(holds: Vec<Hold>, hold_id: u64) -> Option<u64> {
+    let i: u64 = 0
+    while i < holds.len() {
+        if holds[i].id == hold_id { return .Some(i) }
+        i += 1
+    }
+    .None
+}
+
+priv fn remove_hold(holds: Vec<Hold>, hold_id: u64) -> Vec<Hold> {
+    let next: Vec<Hold> = []
+    for h in holds {
+        if h.id != hold_id { next.push(h) }
+    }
+    next
+}
+
+priv fn unique_account_ids(accounts: Vec<Account>) -> bool {
+    for i in 0..accounts.len() {
+        for j in (i + 1)..accounts.len() {
+            if accounts[i].id == accounts[j].id { return false }
+        }
+    }
+    true
+}
+
+priv fn unique_hold_ids(holds: Vec<Hold>) -> bool {
+    for i in 0..holds.len() {
+        for j in (i + 1)..holds.len() {
+            if holds[i].id == holds[j].id { return false }
+        }
+    }
+    true
+}
+
+priv fn valid_account(a: Account, next_hold_id: u64) -> bool {
+    if a.name.len() == 0 { return false }
+    if a.withdrawn_today > a.daily_limit { return false }
+    if hold_sum(a.holds) > a.balance { return false }
+    if !unique_hold_ids(a.holds) { return false }
+    for h in a.holds {
+        if h.id >= next_hold_id { return false }
+    }
+    match a.status {
+        .Closed => a.balance == 0 && a.holds.len() == 0
+        .Open => true
+    }
+}
+
+priv fn valid_model(m: Model) -> bool {
+    if m.next_account_id == 0 || m.next_hold_id == 0 { return false }
+    if !unique_account_ids(m.accounts) { return false }
+    for a in m.accounts {
+        if a.id >= m.next_account_id { return false }
+        if !valid_account(a, m.next_hold_id) { return false }
+    }
+    true
+}
+
+priv fn valid_bank(b: Bank) -> bool {
+    if !valid_model(b.model) { return false }
+    for m in b.history {
+        if !valid_model(m) { return false }
+    }
+    true
+}
+
+priv fn empty_model() -> Model {
+    Model {
+        accounts: []
+        journal: []
+        next_account_id: 1
+        next_hold_id: 1
+        day: 0
+    }
+}
+
+pub fn Bank.new() -> Bank {
+    Bank { model: empty_model(), history: [] }
+}
+
+pub fn Bank.can_undo(b: Bank) -> bool
+    ensures { r => r == (b.history.len() > 0) }
+{
+    b.history.len() > 0
+}
+
+priv fn remember(mut b: Bank) {
+    b.history.push(b.model.clone())
+}
+
+priv fn push_entry(mut b: Bank, kind: EntryKind, account_id: u64, other_id: u64, amount: u64) {
+    b.model.journal.push(Entry {
+        kind
+        account_id
+        other_id
+        amount
+        day: b.model.day
+    })
+}
+
+pub fn parse_positive(text: str) -> Option<Positive> {
+    let trimmed = text.trim()
+    if trimmed.len() == 0 { return .None }
+    let n = std.num.parse_u64(trimmed) catch {
+        std.Malformed { .. } => return .None
+        std.Overflow { .. } => return .None
+    }
+    Positive.check(n)
+}
+
+pub fn outcome_message(outcome: Outcome) -> str {
+    match outcome {
+        .Success => "Done."
+        .UnknownAccount => "That account does not exist."
+        .AccountClosed => "That account is closed."
+        .BadAmount => "Amounts and limits must be positive whole numbers."
+        .EmptyName => "Enter an account name."
+        .InsufficientFunds => "Not enough available funds."
+        .DailyLimitExceeded => "That would exceed the daily limit."
+        .SameAccount => "Choose two different accounts."
+        .UnknownHold => "That hold does not exist."
+        .BalanceNotZero => "Withdraw or transfer the remaining balance first."
+        .HoldsRemain => "Release or capture every hold first."
+        .NothingToUndo => "Nothing to undo."
+    }
+}
+
+pub fn kind_name(kind: EntryKind) -> str {
+    match kind {
+        .Opened => "opened"
+        .Closed => "closed"
+        .Deposited => "deposit"
+        .Withdrew => "withdraw"
+        .Transferred => "transfer"
+        .Held => "hold"
+        .Captured => "capture"
+        .Released => "release"
+        .DayRolled => "next day"
+    }
+}
+
+pub fn Bank.undo(mut b: Bank) -> Outcome {
+    if b.history.len() == 0 { return .NothingToUndo }
+    let previous = b.history.pop() catch { std.NotFound { .. } => return .NothingToUndo }
+    b.model = previous
+    .Success
+}
+
+pub fn Bank.open_account(mut b: Bank, name: str, daily_limit: u64) -> (Outcome, u64) {
+    if name.len() == 0 { return (.EmptyName, 0) }
+    let .Some(limit) = Positive.check(daily_limit) else { return (.BadAmount, 0) }
+    remember(mut b)
+    let id = b.model.next_account_id
+    let account = Account {
+        id
+        name: name.clone()
+        status: .Open
+        balance: 0
+        holds: []
+        daily_limit: limit
+        withdrawn_today: 0
+    }
+    b.model.accounts.push(account)
+    push_entry(mut b, .Opened, id, 0, daily_limit)
+    let .Some(next_id) = Id.check(id + 1) else { return (.BadAmount, 0) }
+    b.model.next_account_id = next_id
+    (.Success, as_u64(id))
+}
+
+pub fn Bank.close_account(mut b: Bank, id: u64) -> Outcome {
+    let .Some(index) = find_account(b.model.accounts, id) else { return .UnknownAccount }
+    if b.model.accounts[index].status is .Closed { return .AccountClosed }
+    if b.model.accounts[index].holds.len() != 0 { return .HoldsRemain }
+    if b.model.accounts[index].balance != 0 { return .BalanceNotZero }
+    remember(mut b)
+    b.model.accounts[index].status = .Closed
+    push_entry(mut b, .Closed, id, 0, 0)
+    .Success
+}
+
+pub fn Bank.deposit(mut b: Bank, id: u64, amount: u64) -> Outcome {
+    let .Some(n) = Positive.check(amount) else { return .BadAmount }
+    let .Some(index) = find_account(b.model.accounts, id) else { return .UnknownAccount }
+    if b.model.accounts[index].status is .Closed { return .AccountClosed }
+    remember(mut b)
+    b.model.accounts[index].balance += n
+    push_entry(mut b, .Deposited, id, 0, n)
+    .Success
+}
+
+pub fn Bank.withdraw(mut b: Bank, id: u64, amount: u64) -> Outcome {
+    let .Some(n) = Positive.check(amount) else { return .BadAmount }
+    let .Some(index) = find_account(b.model.accounts, id) else { return .UnknownAccount }
+    if b.model.accounts[index].status is .Closed { return .AccountClosed }
+    if n > available(b.model.accounts[index]) { return .InsufficientFunds }
+    if b.model.accounts[index].withdrawn_today + n > b.model.accounts[index].daily_limit {
+        return .DailyLimitExceeded
+    }
+    remember(mut b)
+    b.model.accounts[index].balance -= n
+    b.model.accounts[index].withdrawn_today += n
+    push_entry(mut b, .Withdrew, id, 0, n)
+    .Success
+}
+
+pub fn Bank.transfer(mut b: Bank, from_id: u64, to_id: u64, amount: u64) -> Outcome {
+    let .Some(n) = Positive.check(amount) else { return .BadAmount }
+    if from_id == to_id { return .SameAccount }
+    let .Some(from_index) = find_account(b.model.accounts, from_id) else { return .UnknownAccount }
+    let .Some(to_index) = find_account(b.model.accounts, to_id) else { return .UnknownAccount }
+    if b.model.accounts[from_index].status is .Closed { return .AccountClosed }
+    if b.model.accounts[to_index].status is .Closed { return .AccountClosed }
+    if n > available(b.model.accounts[from_index]) { return .InsufficientFunds }
+    if b.model.accounts[from_index].withdrawn_today + n > b.model.accounts[from_index].daily_limit {
+        return .DailyLimitExceeded
+    }
+    remember(mut b)
+    b.model.accounts[from_index].balance -= n
+    b.model.accounts[from_index].withdrawn_today += n
+    b.model.accounts[to_index].balance += n
+    push_entry(mut b, .Transferred, from_id, to_id, n)
+    .Success
+}
+
+pub fn Bank.place_hold(mut b: Bank, id: u64, amount: u64) -> (Outcome, u64) {
+    let .Some(n) = Positive.check(amount) else { return (.BadAmount, 0) }
+    let .Some(index) = find_account(b.model.accounts, id) else { return (.UnknownAccount, 0) }
+    if b.model.accounts[index].status is .Closed { return (.AccountClosed, 0) }
+    if n > available(b.model.accounts[index]) { return (.InsufficientFunds, 0) }
+    remember(mut b)
+    let hold_id = b.model.next_hold_id
+    b.model.accounts[index].holds.push(Hold { id: hold_id, amount: n })
+    let .Some(next_hold) = Id.check(hold_id + 1) else { return (.BadAmount, 0) }
+    b.model.next_hold_id = next_hold
+    push_entry(mut b, .Held, id, hold_id, n)
+    (.Success, as_u64(hold_id))
+}
+
+pub fn Bank.capture_hold(mut b: Bank, id: u64, hold_id: u64) -> Outcome {
+    let .Some(index) = find_account(b.model.accounts, id) else { return .UnknownAccount }
+    if b.model.accounts[index].status is .Closed { return .AccountClosed }
+    let .Some(hold_index) = find_hold(b.model.accounts[index].holds, hold_id) else { return .UnknownHold }
+    let amount = b.model.accounts[index].holds[hold_index].amount
+    if b.model.accounts[index].withdrawn_today + amount > b.model.accounts[index].daily_limit {
+        return .DailyLimitExceeded
+    }
+    remember(mut b)
+    b.model.accounts[index].holds = remove_hold(b.model.accounts[index].holds, hold_id)
+    b.model.accounts[index].balance -= amount
+    b.model.accounts[index].withdrawn_today += amount
+    push_entry(mut b, .Captured, id, hold_id, amount)
+    .Success
+}
+
+pub fn Bank.release_hold(mut b: Bank, id: u64, hold_id: u64) -> Outcome {
+    let .Some(index) = find_account(b.model.accounts, id) else { return .UnknownAccount }
+    if b.model.accounts[index].status is .Closed { return .AccountClosed }
+    let .Some(hold_index) = find_hold(b.model.accounts[index].holds, hold_id) else { return .UnknownHold }
+    let amount = b.model.accounts[index].holds[hold_index].amount
+    remember(mut b)
+    b.model.accounts[index].holds = remove_hold(b.model.accounts[index].holds, hold_id)
+    push_entry(mut b, .Released, id, hold_id, amount)
+    .Success
+}
+
+pub fn Bank.next_day(mut b: Bank) -> Outcome {
+    remember(mut b)
+    let i: u64 = 0
+    while i < b.model.accounts.len() {
+        b.model.accounts[i].withdrawn_today = 0
+        i += 1
+    }
+    b.model.day += 1
+    b.model.journal.push(Entry {
+        kind: .DayRolled
+        account_id: 0
+        other_id: 0
+        amount: 0
+        day: b.model.day
+    })
+    .Success
+}

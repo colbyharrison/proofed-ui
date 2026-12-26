@@ -1,0 +1,46 @@
+namespace blood_bank
+
+test "finite bank model keeps holds, limits, and undo" {
+    let model = verify.spec<TinyBank, Tiny, TinyAct>(TinyBank {})
+    let report = model.try_explore(.{ name: "tiny-bank" })
+    report.verdict.assert_proved()
+    match report.verdict {
+        .Proved { stats } => {
+            match stats {
+                .Graph { states, edges, depth, .. } => {
+                    assert states > 1
+                    assert edges > 1
+                    assert depth > 1
+                }
+                _ => assert false
+            }
+        }
+        _ => assert false
+    }
+}
+
+test "tiny model matches a real deposit and undo" {
+    let tiny = tiny_start()
+    let .Some(opened) = tiny_step(tiny, .Open) else {
+        assert false
+        return
+    }
+    let .Some(deposited) = tiny_step(opened, .Deposit) else {
+        assert false
+        return
+    }
+    assert deposited.balance == 1
+    let .Some(undone) = tiny_step(deposited, .Undo) else {
+        assert false
+        return
+    }
+    assert undone.balance == 0
+    assert undone.opened
+
+    let b = Bank.new()
+    let (_, id) = b.open_account("Ada", 2)
+    assert b.deposit(id, 1) is .Success
+    assert b.model.accounts[0].balance == 1
+    assert b.undo() is .Success
+    assert b.model.accounts[0].balance == 0
+}

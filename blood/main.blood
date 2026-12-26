@@ -1,0 +1,7 @@
+namespace blood_bank
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("Proofed Bank", 480.0, 760.0, App.new(), draw, on)
+    }
+}

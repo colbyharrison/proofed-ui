@@ -1,0 +1,163 @@
+// Application layer. It owns page, field text, and the bank.
+// The UI draws what this layer decides and sends taps and edits back.
+namespace blood_bank
+
+@derive(Copy, Eq) pub enum Page { Home, NewAccount, Detail, Journal }
+
+pub struct App {
+    pub bank: Bank
+    pub page: Page
+    pub selected: u64
+    pub name_text: str
+    pub limit_text: str
+    pub amount_text: str
+    pub target_text: str
+    pub hold_text: str
+    pub message: str
+}
+
+pub fn App.new() -> App {
+    App {
+        bank: Bank.new()
+        page: .Home
+        selected: 0
+        name_text: ""
+        limit_text: ""
+        amount_text: ""
+        target_text: ""
+        hold_text: ""
+        message: ""
+    }
+}
+
+pub fn App.account_open(a: App) -> bool {
+    let .Some(index) = find_account(a.bank.model.accounts, a.selected) else { return false }
+    a.bank.model.accounts[index].status is .Open
+}
+
+pub fn App.selected_account(a: App) -> Option<Account> {
+    let .Some(index) = find_account(a.bank.model.accounts, a.selected) else { return .None }
+    .Some(a.bank.model.accounts[index].clone())
+}
+
+priv fn set_message(mut a: App, outcome: Outcome) {
+    a.message = outcome_message(outcome)
+}
+
+pub fn App.show_home(mut a: App) { a.page = .Home }
+pub fn App.show_new(mut a: App) { a.page = .NewAccount }
+pub fn App.show_journal(mut a: App) { a.page = .Journal }
+
+pub fn App.select_account(mut a: App, id: u64) {
+    if find_account(a.bank.model.accounts, id) is .Some(_) {
+        a.selected = id
+        a.page = .Detail
+    }
+}
+
+pub fn App.edit_name(mut a: App, move text: str) { a.name_text = text }
+pub fn App.edit_limit(mut a: App, move text: str) { a.limit_text = text }
+pub fn App.edit_amount(mut a: App, move text: str) { a.amount_text = text }
+pub fn App.edit_target(mut a: App, move text: str) { a.target_text = text }
+pub fn App.edit_hold(mut a: App, move text: str) { a.hold_text = text }
+
+pub fn App.submit_open(mut a: App) {
+    let .Some(limit) = parse_positive(a.limit_text) else {
+        if a.name_text.len() == 0 {
+            a.message = outcome_message(.EmptyName)
+        } else {
+            a.message = outcome_message(.BadAmount)
+        }
+        return
+    }
+    let (outcome, id) = a.bank.open_account(a.name_text, limit)
+    set_message(mut a, outcome)
+    if outcome is .Success {
+        a.selected = id
+        a.page = .Detail
+        a.name_text = ""
+        a.limit_text = ""
+    }
+}
+
+priv fn amount_or_message(mut a: App) -> Option<Positive> {
+    let parsed = parse_positive(a.amount_text)
+    if parsed is .None { a.message = outcome_message(.BadAmount) }
+    parsed
+}
+
+pub fn App.deposit(mut a: App) {
+    let .Some(amount) = amount_or_message(mut a) else { return }
+    set_message(mut a, a.bank.deposit(a.selected, amount))
+}
+
+pub fn App.withdraw(mut a: App) {
+    let .Some(amount) = amount_or_message(mut a) else { return }
+    set_message(mut a, a.bank.withdraw(a.selected, amount))
+}
+
+pub fn App.place_hold(mut a: App) {
+    let .Some(amount) = amount_or_message(mut a) else { return }
+    let (outcome, _) = a.bank.place_hold(a.selected, amount)
+    set_message(mut a, outcome)
+}
+
+pub fn App.transfer(mut a: App) {
+    let .Some(amount) = parse_positive(a.amount_text) else {
+        a.message = outcome_message(.BadAmount)
+        return
+    }
+    let .Some(target) = parse_positive(a.target_text) else {
+        a.message = outcome_message(.BadAmount)
+        return
+    }
+    set_message(mut a, a.bank.transfer(a.selected, target, amount))
+}
+
+pub fn App.capture_hold(mut a: App) {
+    let .Some(hold_id) = parse_positive(a.hold_text) else {
+        a.message = "Enter a hold id."
+        return
+    }
+    set_message(mut a, a.bank.capture_hold(a.selected, hold_id))
+}
+
+pub fn App.release_hold(mut a: App) {
+    let .Some(hold_id) = parse_positive(a.hold_text) else {
+        a.message = "Enter a hold id."
+        return
+    }
+    set_message(mut a, a.bank.release_hold(a.selected, hold_id))
+}
+
+pub fn App.close_account(mut a: App) {
+    let outcome = a.bank.close_account(a.selected)
+    set_message(mut a, outcome)
+    if outcome is .Success { a.page = .Home }
+}
+
+pub fn App.undo(mut a: App) {
+    set_message(mut a, a.bank.undo())
+}
+
+pub fn App.next_day(mut a: App) {
+    set_message(mut a, a.bank.next_day())
+}
+
+priv fn header_line(a: App) -> str {
+    "Day ${a.bank.model.day}  ·  Total ${total_balance(a.bank.model.accounts)}"
+}
+
+priv fn journal_lines(a: App) -> Vec<str> {
+    let lines: Vec<str> = []
+    if a.bank.model.journal.len() == 0 {
+        lines.push("No journal entries.")
+        return lines
+    }
+    for entry in a.bank.model.journal {
+        lines.push(
+            "Day ${entry.day}  ${kind_name(entry.kind)}  acct ${entry.account_id}  other ${entry.other_id}  ${entry.amount}"
+        )
+    }
+    lines
+}

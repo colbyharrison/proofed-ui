@@ -1,0 +1,176 @@
+namespace blood_bank
+
+fn opened() -> (Bank, u64) {
+    let b = Bank.new()
+    let (outcome, id) = b.open_account("Ada", 50)
+    assert outcome is .Success
+    assert valid_bank(b)
+    (b, id)
+}
+
+test "empty bank is valid" {
+    let b = Bank.new()
+    assert valid_bank(b)
+    assert b.model.accounts.len() == 0
+    assert !b.can_undo()
+}
+
+test "open account assigns id 1 and zero balance" {
+    let (b, id) = opened()
+    assert id == 1
+    assert b.model.accounts.len() == 1
+    assert b.model.accounts[0].balance == 0
+    assert b.model.accounts[0].name == "Ada"
+}
+
+test "empty name and zero limit are rejected" {
+    let b = Bank.new()
+    let (empty, _) = b.open_account("", 10)
+    assert empty is .EmptyName
+    let (bad, _) = b.open_account("Ada", 0)
+    assert bad is .BadAmount
+    assert b.model.accounts.len() == 0
+    assert !b.can_undo()
+}
+
+test "deposit increases balance" {
+    let (b, id) = opened()
+    assert b.deposit(id, 40) is .Success
+    assert b.model.accounts[0].balance == 40
+    assert valid_bank(b)
+}
+
+test "zero deposit is rejected and leaves state unchanged" {
+    let (b, id) = opened()
+    let before = b.model.clone()
+    assert b.deposit(id, 0) is .BadAmount
+    assert b.model.accounts[0].balance == before.accounts[0].balance
+    assert b.model.journal.len() == before.journal.len()
+}
+
+test "withdraw respects available funds and daily limit" {
+    let (b, id) = opened()
+    assert b.deposit(id, 80) is .Success
+    assert b.withdraw(id, 10) is .Success
+    assert b.model.accounts[0].balance == 70
+    assert b.model.accounts[0].withdrawn_today == 10
+    assert b.withdraw(id, 90) is .InsufficientFunds
+    assert b.withdraw(id, 41) is .DailyLimitExceeded
+    assert b.model.accounts[0].balance == 70
+    assert valid_bank(b)
+}
+
+test "hold reduces available funds without changing balance" {
+    let (b, id) = opened()
+    assert b.deposit(id, 40) is .Success
+    let (outcome, hold_id) = b.place_hold(id, 15)
+    assert outcome is .Success
+    assert hold_id == 1
+    assert b.model.accounts[0].balance == 40
+    assert available(b.model.accounts[0]) == 25
+    assert b.withdraw(id, 30) is .InsufficientFunds
+    assert valid_bank(b)
+}
+
+test "capture takes held funds and counts toward the daily limit" {
+    let (b, id) = opened()
+    assert b.deposit(id, 40) is .Success
+    let (_, hold_id) = b.place_hold(id, 15)
+    assert b.capture_hold(id, hold_id) is .Success
+    assert b.model.accounts[0].balance == 25
+    assert b.model.accounts[0].holds.len() == 0
+    assert b.model.accounts[0].withdrawn_today == 15
+    assert valid_bank(b)
+}
+
+test "release returns held funds" {
+    let (b, id) = opened()
+    assert b.deposit(id, 40) is .Success
+    let (_, hold_id) = b.place_hold(id, 15)
+    assert b.release_hold(id, hold_id) is .Success
+    assert available(b.model.accounts[0]) == 40
+    assert b.model.accounts[0].balance == 40
+}
+
+test "next day resets withdrawn today" {
+    let (b, id) = opened()
+    assert b.deposit(id, 40) is .Success
+    assert b.withdraw(id, 10) is .Success
+    assert b.next_day() is .Success
+    assert b.model.day == 1
+    assert b.model.accounts[0].withdrawn_today == 0
+    assert b.withdraw(id, 20) is .Success
+}
+
+test "undo restores the previous bank" {
+    let (b, id) = opened()
+    assert b.deposit(id, 40) is .Success
+    assert b.undo() is .Success
+    assert b.model.accounts[0].balance == 0
+    assert b.undo() is .Success
+    assert b.model.accounts.len() == 0
+    assert b.undo() is .NothingToUndo
+}
+
+test "close requires zero balance and no holds" {
+    let (b, id) = opened()
+    assert b.deposit(id, 10) is .Success
+    assert b.close_account(id) is .BalanceNotZero
+    assert b.withdraw(id, 10) is .Success
+    assert b.close_account(id) is .Success
+    assert b.model.accounts[0].status is .Closed
+    assert b.deposit(id, 1) is .AccountClosed
+}
+
+test "transfer conserves the total" {
+    let b = Bank.new()
+    let (_, a) = b.open_account("Ada", 50)
+    let (_, c) = b.open_account("Cy", 50)
+    assert b.deposit(a, 30) is .Success
+    assert b.transfer(a, c, 10) is .Success
+    assert total_balance(b.model.accounts) == 30
+    assert b.model.accounts[0].balance == 20
+    assert b.model.accounts[1].balance == 10
+    assert valid_bank(b)
+}
+
+test "positive amounts reject zero at the type boundary" {
+    assert Positive.check(0) is .None
+    assert Positive.check(1) is .Some(_)
+    assert parse_positive("0") is .None
+    assert parse_positive("12") is .Some(_)
+    assert parse_positive("x") is .None
+}
+
+test "random operations keep the bank valid" (seed: u64, mut random: std.Tape) {
+    let b = Bank.new()
+    let _ = seed
+    for _ in 0..random.pick(12) {
+        let before = b.clone()
+        let pick = random.pick(8)
+        if pick == 0 {
+            let _ = b.open_account("Ada", 20)
+        } else if pick == 1 {
+            let _ = b.deposit(1, 1 + random.pick(5))
+        } else if pick == 2 {
+            let _ = b.withdraw(1, 1 + random.pick(5))
+        } else if pick == 3 {
+            let _ = b.place_hold(1, 1 + random.pick(5))
+        } else if pick == 4 {
+            let _ = b.next_day()
+        } else if pick == 5 {
+            let outcome = b.undo()
+            if outcome is .NothingToUndo {
+                assert b.model.accounts.len() == before.model.accounts.len()
+            }
+        } else if pick == 6 {
+            let _ = b.capture_hold(1, 1)
+        } else {
+            let _ = b.release_hold(1, 1)
+        }
+        assert valid_bank(b)
+        if b.model.accounts.len() > 0 {
+            assert available(b.model.accounts[0]) <= b.model.accounts[0].balance
+        }
+    }
+}

@@ -1,0 +1,27 @@
+namespace blood_bank
+
+fn on_cmds(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    on(mut s, move msg, mut cmds)
+    move cmds
+}
+
+test "home draws and new account opens from a tap" {
+    let s = App.new()
+    let w = ui.Scene.open<Msg>(256, 480.0, 760.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let new_btn = ui.key("root").child("body").child("home").child("new")
+    w.input_with(mut s, .Activate { id: new_btn }, draw, on_cmds)
+    assert s.page is .NewAccount
+}
+
+test "disabled undo does not change a fresh bank" {
+    let s = App.new()
+    let w = ui.Scene.open<Msg>(256, 480.0, 760.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let undo = ui.key("root").child("body").child("home").child("undo")
+    w.input_with(mut s, .Activate { id: undo }, draw, on_cmds)
+    assert s.bank.model.day == 0
+    assert !s.bank.can_undo()
+}
