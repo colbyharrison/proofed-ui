@@ -1,0 +1,175 @@
+// Thin Blood UI. It draws the current app state and sends messages back.
+// Balances, enabled actions, and the next bank state come from the core.
+namespace blood_bank
+
+@derive(Eq)
+pub enum Msg {
+    ShowHome
+    ShowNew
+    ShowJournal
+    Select(u64)
+    Name(str)
+    Limit(str)
+    Amount(str)
+    Target(str)
+    HoldId(str)
+    SubmitOpen
+    Deposit
+    Withdraw
+    PlaceHold
+    Transfer
+    Capture
+    Release
+    Close
+    Undo
+    NextDay
+}
+
+priv fn action_button(mut v: ui.View<Msg>, key: str, label: str, enabled: bool, kind: ui.kit.ButtonKind, move msg: Msg) {
+    ui.kit.button(
+        mut v,
+        key,
+        label,
+        ui.kit.ButtonStyle { kind, disabled: !enabled, fill: true },
+        .Dark,
+        move msg,
+    )
+}
+
+pub fn draw(s: App, mut v: ui.View<Msg>) {
+    let open = s.account_open()
+    let can_undo = s.bank.can_undo()
+    v.col("root", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets.all(20.0) }) { mut v =>
+        v.text("title", "Proofed Bank", ui.StyleId.none())
+        v.row("nav", ui.Box { gap: 8.0 }) { mut v =>
+            action_button(mut v, "accounts", "Accounts", true, .Primary, .ShowHome)
+            action_button(mut v, "journal", "Activity", true, .Secondary, .ShowJournal)
+        }
+        v.text("header", header_line(s), ui.StyleId.none())
+        if s.message.len() > 0 {
+            v.text("message", s.message, ui.StyleId.none())
+        }
+        v.scroll("body", ui.Box { h: .Fill, gap: 10.0 }) { mut v =>
+            match s.page {
+                .Home => draw_home(s, mut v, can_undo)
+                .NewAccount => draw_new(s, mut v)
+                .Detail => draw_detail(s, mut v, open, can_undo)
+                .Journal => draw_journal(s, mut v)
+            }
+        }
+    }
+}
+
+priv fn draw_home(s: App, mut v: ui.View<Msg>, can_undo: bool) {
+    v.col("home", ui.Box { gap: 10.0 }) { mut v =>
+        if s.bank.model.accounts.len() == 0 {
+            v.text("empty", "No accounts yet.", ui.StyleId.none())
+        }
+        for i in 0..s.bank.model.accounts.len() {
+            let account = s.bank.model.accounts[i].clone()
+            v.col_ix(i, ui.Box { gap: 4.0, pad: ui.Insets.all(10.0) }) { mut v =>
+                v.text("name", "${account.name}  #${as_u64(account.id)}", ui.StyleId.none())
+                match account.status {
+                    .Open => {
+                        v.text("bal", "Balance ${account.balance}", ui.StyleId.none())
+                        v.text("avail", "Available ${available(account)}", ui.StyleId.none())
+                        v.text(
+                            "limit",
+                            "Daily limit ${positive_u64(account.daily_limit)}  ·  Withdrawn today ${account.withdrawn_today}",
+                            ui.StyleId.none(),
+                        )
+                        action_button(mut v, "open", "Open account", true, .Primary, .Select(account.id))
+                    }
+                    .Closed => {
+                        v.text("closed", "Closed", ui.StyleId.none())
+                        action_button(mut v, "view", "View account", true, .Secondary, .Select(account.id))
+                    }
+                }
+            }
+        }
+        action_button(mut v, "new", "New account", true, .Primary, .ShowNew)
+        action_button(mut v, "undo", "Undo", can_undo, .Secondary, .Undo)
+        action_button(mut v, "nextday", "Next day", true, .Primary, .NextDay)
+    }
+}
+
+priv fn draw_new(s: App, mut v: ui.View<Msg>) {
+    v.col("new", ui.Box { gap: 10.0 }) { mut v =>
+        v.field("name", "Account name", s.name_text, ui.FieldSpec {}, { move text => Msg.Name(move text) })
+        v.field("limit", "Daily limit", s.limit_text, ui.FieldSpec {}, { move text => Msg.Limit(move text) })
+        action_button(mut v, "submit", "Open account", true, .Primary, .SubmitOpen)
+        action_button(mut v, "back", "Back", true, .Secondary, .ShowHome)
+    }
+}
+
+priv fn draw_detail(s: App, mut v: ui.View<Msg>, open: bool, can_undo: bool) {
+    v.col("detail", ui.Box { gap: 8.0 }) { mut v =>
+        let .Some(account) = s.selected_account() else {
+            v.text("missing", "That account does not exist.", ui.StyleId.none())
+            action_button(mut v, "back", "Back", true, .Secondary, .ShowHome)
+            return
+        }
+        v.text("name", "${account.name}  #${as_u64(account.id)}", ui.StyleId.none())
+        match account.status {
+            .Open => v.text("status", "Open", ui.StyleId.none())
+            .Closed => v.text("status", "Closed", ui.StyleId.none())
+        }
+        v.text("bal", "Balance ${account.balance}", ui.StyleId.none())
+        v.text("avail", "Available ${available(account)}", ui.StyleId.none())
+        v.text("held", "Held ${hold_sum(account.holds)}", ui.StyleId.none())
+        v.text(
+            "limit",
+            "Daily limit ${positive_u64(account.daily_limit)}  ·  Withdrawn today ${account.withdrawn_today}",
+            ui.StyleId.none(),
+        )
+        for hold in account.holds {
+            v.text("hold${as_u64(hold.id)}", "Hold #${as_u64(hold.id)}: ${positive_u64(hold.amount)}", ui.StyleId.none())
+        }
+        v.field("amount", "Amount", s.amount_text, ui.FieldSpec {}, { move text => Msg.Amount(move text) })
+        v.field("target", "Target account id", s.target_text, ui.FieldSpec {}, { move text => Msg.Target(move text) })
+        v.field("hold", "Hold id", s.hold_text, ui.FieldSpec {}, { move text => Msg.HoldId(move text) })
+        action_button(mut v, "deposit", "Deposit", open, .Primary, .Deposit)
+        action_button(mut v, "withdraw", "Withdraw", open, .Primary, .Withdraw)
+        action_button(mut v, "place", "Place hold", open, .Secondary, .PlaceHold)
+        action_button(mut v, "transfer", "Transfer", open, .Secondary, .Transfer)
+        action_button(mut v, "capture", "Capture", open, .Secondary, .Capture)
+        action_button(mut v, "release", "Release", open, .Secondary, .Release)
+        action_button(mut v, "close", "Close account", open, .Secondary, .Close)
+        action_button(mut v, "undo", "Undo", can_undo, .Secondary, .Undo)
+        action_button(mut v, "back", "Back", true, .Secondary, .ShowHome)
+    }
+}
+
+priv fn draw_journal(s: App, mut v: ui.View<Msg>) {
+    v.col("journal", ui.Box { gap: 6.0 }) { mut v =>
+        let lines = journal_lines(s)
+        for i in 0..lines.len() {
+            v.text("j${i}", lines[i], ui.StyleId.none())
+        }
+        action_button(mut v, "back", "Back", true, .Secondary, .ShowHome)
+    }
+}
+
+pub fn on(mut s: App, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .ShowHome => s.show_home()
+        .ShowNew => s.show_new()
+        .ShowJournal => s.show_journal()
+        .Select(id) => s.select_account(id)
+        .Name(text) => s.edit_name(move text)
+        .Limit(text) => s.edit_limit(move text)
+        .Amount(text) => s.edit_amount(move text)
+        .Target(text) => s.edit_target(move text)
+        .HoldId(text) => s.edit_hold(move text)
+        .SubmitOpen => s.submit_open()
+        .Deposit => s.deposit()
+        .Withdraw => s.withdraw()
+        .PlaceHold => s.place_hold()
+        .Transfer => s.transfer()
+        .Capture => s.capture_hold()
+        .Release => s.release_hold()
+        .Close => s.close_account()
+        .Undo => s.undo()
+        .NextDay => s.next_day()
+    }
+}

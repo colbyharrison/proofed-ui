@@ -10,6 +10,8 @@ The mock server and the network are unproved.
 
 A brand new primitive, such as a chart or a video decoder, would still need a client change.
 
+A parallel Blood app lives in `blood/`. See `blood/README.md`. The Dafny app is unchanged.
+
 ## What is proved
 
 `dafny verify dafny/Checker.dfy --verify-included-files` checks the included modules, including the JSON parser and the screen and event checker.

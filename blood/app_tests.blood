@@ -1,0 +1,45 @@
+namespace blood_bank
+
+test "opening from the app lands on the new account" {
+    let a = App.new()
+    a.edit_name("Ada")
+    a.edit_limit("50")
+    a.submit_open()
+    assert a.page is .Detail
+    assert a.selected == 1
+    assert a.account_open()
+    assert a.message == "Done."
+}
+
+test "a bad amount leaves the bank unchanged" {
+    let a = App.new()
+    a.edit_name("Ada")
+    a.edit_limit("50")
+    a.submit_open()
+    a.edit_amount("nope")
+    a.deposit()
+    assert a.message == "Amounts and limits must be positive whole numbers."
+    assert a.bank.model.accounts[0].balance == 0
+}
+
+test "withdraw rejection is decided by the core" {
+    let a = App.new()
+    a.edit_name("Ada")
+    a.edit_limit("10")
+    a.submit_open()
+    a.edit_amount("8")
+    a.deposit()
+    a.edit_amount("9")
+    a.withdraw()
+    assert a.message == "Not enough available funds."
+    assert a.bank.model.accounts[0].balance == 8
+}
+
+test "undo is disabled until the core has history" {
+    let a = App.new()
+    assert !a.bank.can_undo()
+    a.next_day()
+    assert a.bank.can_undo()
+    a.undo()
+    assert a.bank.model.day == 0
+}

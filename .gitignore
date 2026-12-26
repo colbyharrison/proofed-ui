@@ -20,5 +20,16 @@ dafny/*.exe
 # Mock server compile output
 mock-server/out/
 
+# Blood
+blood/.blood/
+blood/blood_bank
+blood/*.exe
+blood/*.dll
+blood/*.pdb
+blood/*.lib
+blood/*.exp
+blood/*.o
+blood/*.obj
+
 # OS
 .DS_Store

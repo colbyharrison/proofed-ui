@@ -1,0 +1,200 @@
+// Finite one-account model of the same bank rules.
+// The checker explores this model. A Proved verdict covers only this finite model.
+namespace blood_bank
+
+@derive(Copy, Eq, Hash)
+pub struct Tiny {
+    pub opened: bool
+    pub closed: bool
+    pub balance: u8
+    pub held: u8
+    pub withdrawn: u8
+    pub day: u8
+    pub can_undo: bool
+    pub prev_opened: bool
+    pub prev_closed: bool
+    pub prev_balance: u8
+    pub prev_held: u8
+    pub prev_withdrawn: u8
+    pub prev_day: u8
+}
+
+@derive(Copy, Eq, Hash)
+pub enum TinyAct {
+    Open
+    Deposit
+    Withdraw
+    Hold
+    Capture
+    Release
+    NextDay
+    Undo
+    Close
+}
+
+priv const TINY_LIMIT: u8 = 2
+
+priv fn tiny_start() -> Tiny {
+    Tiny {
+        opened: false
+        closed: false
+        balance: 0
+        held: 0
+        withdrawn: 0
+        day: 0
+        can_undo: false
+        prev_opened: false
+        prev_closed: false
+        prev_balance: 0
+        prev_held: 0
+        prev_withdrawn: 0
+        prev_day: 0
+    }
+}
+
+priv fn snapshot(s: Tiny) -> Tiny {
+    Tiny {
+        can_undo: true
+        prev_opened: s.opened
+        prev_closed: s.closed
+        prev_balance: s.balance
+        prev_held: s.held
+        prev_withdrawn: s.withdrawn
+        prev_day: s.day
+        ..s
+    }
+}
+
+priv fn available_tiny(s: Tiny) -> u8 {
+    if s.balance >= s.held { s.balance - s.held } else { 0 }
+}
+
+priv fn tiny_valid(s: Tiny) -> bool {
+    if s.held > s.balance { return false }
+    if s.withdrawn > TINY_LIMIT { return false }
+    if s.closed && (s.balance != 0 || s.held != 0) { return false }
+    if s.closed && !s.opened { return false }
+    if !s.opened && (s.balance != 0 || s.held != 0 || s.withdrawn != 0 || s.closed) { return false }
+    true
+}
+
+priv fn tiny_step(s: Tiny, a: TinyAct) -> Option<Tiny> {
+    match a {
+        .Open => {
+            if s.opened { return .None }
+            let next = snapshot(s)
+            .Some(Tiny { opened: true, closed: false, ..next })
+        }
+        .Deposit => {
+            if !s.opened || s.closed { return .None }
+            if s.balance >= 2 { return .None }
+            let next = snapshot(s)
+            .Some(Tiny { balance: s.balance + 1, ..next })
+        }
+        .Withdraw => {
+            if !s.opened || s.closed { return .None }
+            if available_tiny(s) < 1 { return .None }
+            if s.withdrawn + 1 > TINY_LIMIT { return .None }
+            let next = snapshot(s)
+            .Some(Tiny { balance: s.balance - 1, withdrawn: s.withdrawn + 1, ..next })
+        }
+        .Hold => {
+            if !s.opened || s.closed { return .None }
+            if s.held != 0 { return .None }
+            if available_tiny(s) < 1 { return .None }
+            let next = snapshot(s)
+            .Some(Tiny { held: 1, ..next })
+        }
+        .Capture => {
+            if !s.opened || s.closed { return .None }
+            if s.held == 0 { return .None }
+            if s.withdrawn + s.held > TINY_LIMIT { return .None }
+            let next = snapshot(s)
+            .Some(Tiny {
+                held: 0
+                balance: s.balance - s.held
+                withdrawn: s.withdrawn + s.held
+                ..next
+            })
+        }
+        .Release => {
+            if !s.opened || s.closed { return .None }
+            if s.held == 0 { return .None }
+            let next = snapshot(s)
+            .Some(Tiny { held: 0, ..next })
+        }
+        .NextDay => {
+            if s.day >= 1 { return .None }
+            let next = snapshot(s)
+            .Some(Tiny { day: s.day + 1, withdrawn: 0, ..next })
+        }
+        .Undo => {
+            if !s.can_undo { return .None }
+            .Some(Tiny {
+                opened: s.prev_opened
+                closed: s.prev_closed
+                balance: s.prev_balance
+                held: s.prev_held
+                withdrawn: s.prev_withdrawn
+                day: s.prev_day
+                can_undo: false
+                prev_opened: false
+                prev_closed: false
+                prev_balance: 0
+                prev_held: 0
+                prev_withdrawn: 0
+                prev_day: 0
+            })
+        }
+        .Close => {
+            if !s.opened || s.closed { return .None }
+            if s.balance != 0 || s.held != 0 { return .None }
+            let next = snapshot(s)
+            .Some(Tiny { closed: true, ..next })
+        }
+    }
+}
+
+@derive(Copy) pub struct TinyBank {}
+
+impl verify.Named<TinyAct> for TinyBank {
+    fn action_name(_m: Self, a: TinyAct) -> str {
+        match a {
+            .Open => "open"
+            .Deposit => "deposit"
+            .Withdraw => "withdraw"
+            .Hold => "hold"
+            .Capture => "capture"
+            .Release => "release"
+            .NextDay => "next day"
+            .Undo => "undo"
+            .Close => "close"
+        }
+    }
+}
+
+impl verify.Model<Tiny, TinyAct> for TinyBank {
+    fn init(_m: Self, mut out: Vec<Tiny>) {
+        out.push(tiny_start())
+    }
+    fn actions(_m: Self, s: Tiny, mut out: Vec<TinyAct>) {
+        let acts: [TinyAct; 9] = [
+            .Open, .Deposit, .Withdraw, .Hold, .Capture, .Release, .NextDay, .Undo, .Close,
+        ]
+        for a in acts {
+            if tiny_step(s, a) is .Some(_) { out.push(a) }
+        }
+    }
+    fn step(_m: Self, s: Tiny, a: TinyAct) -> Option<Tiny> { tiny_step(s, a) }
+    fn check(_m: Self, s: Tiny, mut broken: Vec<verify.FailureId>) {
+        if !tiny_valid(s) {
+            broken.push(verify.FailureId.invariant("bank", verify.FailureKind.Custom("invalid bank")))
+        }
+        if s.held > s.balance {
+            broken.push(verify.FailureId.invariant("holds", verify.FailureKind.Custom("holds exceed balance")))
+        }
+        if s.withdrawn > TINY_LIMIT {
+            broken.push(verify.FailureId.invariant("limit", verify.FailureKind.Custom("daily limit")))
+        }
+    }
+}

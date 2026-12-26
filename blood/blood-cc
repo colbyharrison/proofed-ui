@@ -1,0 +1,15 @@
+#!/bin/sh
+# Blood 0.0.23 compiles external packages with -fno-gnu-inline-asm.
+# The released pkg/ui Linux host still emits GNU asm for optional libraries.
+# Drop those flags and compile with Clang 19, which the UI host needs for #embed.
+out=""
+for a in "$@"; do
+  case "$a" in
+    -fno-gnu-inline-asm|-fno-asm-blocks) ;;
+    *) out="$out $a" ;;
+  esac
+done
+if command -v clang-19 >/dev/null 2>&1; then
+  exec clang-19 $out
+fi
+exec clang $out
